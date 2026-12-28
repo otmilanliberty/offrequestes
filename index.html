@@ -236,24 +236,19 @@
       border-color: #f2c6c6;
     }
 
-    .day-cell.carryover {
+    .day-cell.spillover {
       border-style: dashed;
       border-color: var(--ink);
+      background: #fcfcf9;
     }
 
-    .day-cell:hover:not(.empty):not(.locked) {
+    .day-cell:hover:not(.locked) {
       border-color: var(--ink);
       background: #fff9e0;
     }
-    .day-cell.holiday:hover:not(.empty):not(.locked) {
+    .day-cell.holiday:hover:not(.locked) {
       border-color: var(--holiday);
       background: #ffe8e8;
-    }
-
-    .day-cell.empty {
-      border: none;
-      background: transparent;
-      cursor: default;
     }
 
     .day-cell.selected {
@@ -382,7 +377,7 @@
   <header>
     <div>
       <h1>Richieste Riposi</h1>
-      <div class="subtitle">2027 • Sun–Sat • Settimane complete • Finestra 1–10</div>
+      <div class="subtitle">2027 • Sun–Sat • Maggioranza settimanale • Finestra 1–10</div>
     </div>
     <button class="btn-ghost" id="toggleViewBtn" type="button">Area Manager</button>
   </header>
@@ -509,7 +504,7 @@
     'Diego Roi Villanueva', 'Hansel Samuel Campana Bravo', 'Joshua Ilustre'
   ];
 
-  // Festività Italia 2027 (+ Dicembre 2026 & Gennaio 2028)
+  // Festività Italia 2027 (+ bordi 2026 & 2028)
   const FESTIVI = {
     '2026-12-07': "S. Ambrogio",
     '2026-12-08': "Immacolata",
@@ -567,7 +562,7 @@
   let currentIdx = MESI_DISPONIBILI.findIndex(m => m.anno === targetAnno && m.meseIdx === targetMese);
   if (currentIdx === -1) currentIdx = 1; // Gennaio 2027
 
-  let giorniSelezionati = []; // Token "MM-DD" (es. "01-31", "02-04")
+  let giorniSelezionati = []; // Token "YYYY-MM-DD"
   let datiManager = [];
   let giaInviatoPerMese = false;
   let staffList = loadStaffList();
@@ -577,20 +572,16 @@
   function getDateKey(anno, meseIdx, g) {
     return `${anno}-${String(meseIdx + 1).padStart(2, '0')}-${String(g).padStart(2, '0')}`;
   }
-  function makeDayToken(meseIdx, g) {
-    return `${String(meseIdx + 1).padStart(2, '0')}-${String(g).padStart(2, '0')}`;
-  }
-  function formatTokenLabel(token) {
-    const str = String(token);
-    if (str.includes('-')) {
-      const [mm, dd] = str.split('-');
-      const d = new Date(2027, Number(mm) - 1, Number(dd));
+  function formatDateLabel(isoKey) {
+    const str = String(isoKey);
+    if (str.split('-').length === 3) {
+      const [y, mm, dd] = str.split('-');
+      const d = new Date(Number(y), Number(mm) - 1, Number(dd));
       const mShort = d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
       return `${Number(dd)} ${mShort}`;
     }
     return str;
   }
-
   function getMeseLabel(m) {
     const txt = new Date(m.anno, m.meseIdx, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
     return txt.charAt(0).toUpperCase() + txt.slice(1);
@@ -623,38 +614,62 @@
     return { isHoliday: isSun || !!festivoNome, label: festivoNome };
   }
 
-  // Raccoglie i giorni finali del mese precedente che formavano una settimana incompleta (< 7 giorni)
-  function getTrailingCarryoverDays(prevAnno, prevMeseIdx) {
-    const daysInPrev = new Date(prevAnno, prevMeseIdx + 1, 0).getDate();
-    const firstDow = new Date(prevAnno, prevMeseIdx, 1).getDay();
-    const totalSlots = firstDow + daysInPrev;
-    const rem = totalSlots % 7;
-    if (rem === 0) return [];
-    const out = [];
-    for (let g = daysInPrev - rem + 1; g <= daysInPrev; g++) {
-      out.push({ type: 'carryover', day: g, anno: prevAnno, meseIdx: prevMeseIdx });
+  // Costruisce le settimane Sun-Sat continue e assegna ogni settimana al mese con più giorni
+  function buildWeeksForRange(startYear, startMonthIdx, endYear, endMonthIdx) {
+    const firstDay = new Date(startYear, startMonthIdx, 1);
+    const startSun = new Date(startYear, startMonthIdx, 1 - firstDay.getDay());
+    const lastDay = new Date(endYear, endMonthIdx + 1, 0);
+
+    const weeks = [];
+    const cursor = new Date(startSun);
+
+    while (cursor <= lastDay) {
+      const days = [];
+      const counts = new Map();
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + i);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        counts.set(key, (counts.get(key) || 0) + 1);
+        days.push({
+          anno: d.getFullYear(),
+          meseIdx: d.getMonth(),
+          day: d.getDate(),
+          iso: getDateKey(d.getFullYear(), d.getMonth(), d.getDate())
+        });
+      }
+
+      let ownerKey = '';
+      let maxCount = -1;
+      counts.forEach((cnt, k) => {
+        if (cnt > maxCount) {
+          maxCount = cnt;
+          ownerKey = k;
+        }
+      });
+
+      weeks.push({ ownerKey, days });
+      cursor.setDate(cursor.getDate() + 7);
     }
-    return out;
+
+    return weeks;
   }
 
-  // Costruisce griglia Sun-Sat con settimane sempre complete (rimuove le code finali < 7 e le sposta al mese dopo)
-  function buildCalendarCells(m) {
-    const prevDate = new Date(m.anno, m.meseIdx - 1, 1);
-    const carryoverStart = getTrailingCarryoverDays(prevDate.getFullYear(), prevDate.getMonth());
+  const ALL_WEEKS = buildWeeksForRange(2026, 11, 2028, 0);
 
-    const daysInMonth = new Date(m.anno, m.meseIdx + 1, 0).getDate();
-    const monthDays = [];
-    for (let g = 1; g <= daysInMonth; g++) {
-      monthDays.push({ type: 'current', day: g, anno: m.anno, meseIdx: m.meseIdx });
-    }
-
-    const combined = [...carryoverStart, ...monthDays];
-    const remEnd = combined.length % 7;
-    if (remEnd !== 0) {
-      // Rimuove la coda incompleta finale (verrà assorbita dal mese successivo)
-      combined.splice(combined.length - remEnd, remEnd);
-    }
-    return combined;
+  function getCellsForMonth(m) {
+    const ownerKey = getMeseKey(m);
+    const ownedWeeks = ALL_WEEKS.filter(w => w.ownerKey === ownerKey);
+    const cells = [];
+    ownedWeeks.forEach(w => {
+      w.days.forEach(d => {
+        cells.push({
+          ...d,
+          isSpillover: (d.anno !== m.anno || d.meseIdx !== m.meseIdx)
+        });
+      });
+    });
+    return cells;
   }
 
   function loadStaffList() {
@@ -748,29 +763,27 @@
 
     const grid = document.getElementById('staffCalendar');
     grid.innerHTML = '';
-    const cells = buildCalendarCells(m);
+    const cells = getCellsForMonth(m);
 
     cells.forEach(c => {
       const cell = document.createElement('div');
-      const token = makeDayToken(c.meseIdx, c.day);
       const h = getHolidayInfo(c.anno, c.meseIdx, c.day);
-      const isCarryover = c.type === 'carryover';
+      const subLabel = c.isSpillover ? (h.label || getShortMonth(c.meseIdx)) : h.label;
 
-      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '') + (isCarryover ? ' carryover' : '');
-      const subLabel = isCarryover ? (h.label || getShortMonth(c.meseIdx)) : h.label;
+      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '') + (c.isSpillover ? ' spillover' : '');
       cell.innerHTML = `<span>${c.day}</span>` + (subLabel ? `<span class="holiday-dot">${subLabel}</span>` : '');
-      cell.title = `${c.day} ${getShortMonth(c.meseIdx)}${h.label ? ' • ' + h.label : ''}${isCarryover ? ' (riporto settimana precedente)' : ''}`;
+      cell.title = `${c.day} ${getShortMonth(c.meseIdx)}${h.label ? ' • ' + h.label : ''}${c.isSpillover ? ' (settimana assegnata a ' + label + ')' : ''}`;
 
       if (!aperto || giaInviatoPerMese) {
         cell.classList.add('locked');
       } else {
-        const isSelected = giorniSelezionati.includes(token);
+        const isSelected = giorniSelezionati.includes(c.iso);
         if (isSelected) cell.classList.add('selected');
         cell.addEventListener('click', () => {
-          if (isSelected) giorniSelezionati = giorniSelezionati.filter(d => d !== token);
+          if (isSelected) giorniSelezionati = giorniSelezionati.filter(d => d !== c.iso);
           else {
             if (giorniSelezionati.length >= MAX_GIORNI) return;
-            giorniSelezionati.push(token);
+            giorniSelezionati.push(c.iso);
             giorniSelezionati.sort();
           }
           renderStaffView();
@@ -844,7 +857,7 @@
       return;
     }
     giaInviatoPerMese = true;
-    const labels = giorniSelezionati.map(formatTokenLabel).join(', ');
+    const labels = giorniSelezionati.map(formatDateLabel).join(', ');
     showMessage(`Richiesta inviata per ${getMeseLabel(m)} — giorni: ${labels}.`, 'success');
     document.getElementById('noteInput').value = '';
     renderStaffView();
@@ -894,32 +907,30 @@
     document.getElementById('totaleInvii').textContent = datiManager.length;
     document.getElementById('managerList').innerHTML = datiManager.length
       ? datiManager.map(r => {
-          const giorniFmt = (r.giorni || []).map(formatTokenLabel).join(', ');
+          const giorniFmt = (r.giorni || []).map(formatDateLabel).join(', ');
           return `<div class="manager-row"><div><strong>${r.nome}</strong>${r.note ? `<div style="color:#666;font-size:0.8rem;margin-top:2px;">${r.note}</div>` : ''}</div><div style="font-weight:900;">${giorniFmt}</div></div>`;
         }).join('')
       : '<div style="color:#666;font-size:0.85rem;">Nessuna richiesta inviata per questo mese.</div>';
 
     const mappa = {};
     datiManager.forEach(r => (r.giorni || []).forEach(g => {
-      const k = String(g).includes('-') ? String(g) : makeDayToken(m.meseIdx, Number(g));
+      const k = String(g);
       (mappa[k] = mappa[k] || []).push(r.nome);
     }));
 
     const mGrid = document.getElementById('managerCalendar');
     mGrid.innerHTML = '';
-    const cells = buildCalendarCells(m);
+    const cells = getCellsForMonth(m);
 
     cells.forEach(c => {
       const cell = document.createElement('div');
-      const token = makeDayToken(c.meseIdx, c.day);
       const h = getHolidayInfo(c.anno, c.meseIdx, c.day);
-      const isCarryover = c.type === 'carryover';
+      const subLabel = c.isSpillover ? (h.label || getShortMonth(c.meseIdx)) : h.label;
 
-      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '') + (isCarryover ? ' carryover' : '');
-      const subLabel = isCarryover ? (h.label || getShortMonth(c.meseIdx)) : h.label;
+      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '') + (c.isSpillover ? ' spillover' : '');
       cell.innerHTML = `<span>${c.day}</span>` + (subLabel ? `<span class="holiday-dot">${subLabel}</span>` : '');
 
-      const reqs = mappa[token] || [];
+      const reqs = mappa[c.iso] || [];
       if (reqs.length) {
         const dot = document.createElement('span');
         dot.className = 'count-dot';
@@ -928,7 +939,7 @@
       }
       cell.addEventListener('click', () => {
         const fest = h.label ? ` • ${h.label}` : '';
-        const lbl = formatTokenLabel(token);
+        const lbl = formatDateLabel(c.iso);
         document.getElementById('dayDetail').innerHTML = reqs.length
           ? `<strong>${lbl}${fest} (${reqs.length}):</strong> ${reqs.join(' • ')}`
           : `${lbl}${fest}: nessuna richiesta.`;
@@ -943,7 +954,7 @@
     const rows = datiManager.map(r => [
       `"${r.nome}"`,
       r.mese_anno,
-      `"${(r.giorni || []).map(formatTokenLabel).join(', ')}"`,
+      `"${(r.giorni || []).map(formatDateLabel).join(', ')}"`,
       `"${(r.note || '').replace(/"/g, '""')}"`
     ]);
     const blob = new Blob([[header.join(';'), ...rows.map(r => r.join(';'))].join('\n')], { type: 'text/csv;charset=utf-8;' });
