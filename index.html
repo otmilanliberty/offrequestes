@@ -61,7 +61,7 @@
   <header>
     <div>
       <h1>Richieste Riposi</h1>
-      <div class="sub">2027 • Sun–Sat • 1 richiesta/mese • Demo aperta</div>
+      <div class="sub">2027 • Sun–Sat • 1 richiesta/mese • Max 4 giorni • Finestra 1–10</div>
     </div>
     <button class="btn" id="toggleBtn" type="button">Area Manager</button>
   </header>
@@ -130,7 +130,7 @@
   const PIN_MANAGER = '0811';
   const MAX_DAYS = 4;
   const GIORNO_CHIUSURA = 10;
-  const FORZA_APERTURA = true; // Demo aperta: rimetti false per la regola 1–10
+  const DEMO_GENNAIO = true; // Unica eccezione: apre solo Gennaio 2027 per test
 
   const STAFF = [
     'Carlos Eliezer Mendoza Larios', 'Maecy Villegas', 'Alessia Passoni', 'John Lester Lacsina',
@@ -156,8 +156,8 @@
 
   const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const today = new Date();
-  const nextM = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-  let idx = Math.max(0, MONTHS.findIndex(m => m.anno === nextM.getFullYear() && m.meseIdx === nextM.getMonth()));
+
+  let idx = MONTHS.findIndex(m => m.anno === 2027 && m.meseIdx === 0); // Parte su Gennaio 2027
   if (idx === -1) idx = 1;
 
   let selected = [];
@@ -169,9 +169,21 @@
   const dKey = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
   const dInt = (y, m, d) => Number(`${y}${pad(m + 1)}${pad(d)}`);
   const mLabel = m => new Date(m.anno, m.meseIdx, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-  const isNextMonth = m => m.anno === nextM.getFullYear() && m.meseIdx === nextM.getMonth();
-  const isWindowOpen = () => today.getDate() >= 1 && today.getDate() <= GIORNO_CHIUSURA;
-  const isOpen = m => isNextMonth(m) && (FORZA_APERTURA || isWindowOpen());
+  const isJanuary2027 = m => m.anno === 2027 && m.meseIdx === 0;
+
+  // Per un mese M (anno, meseIdx), la finestra valida è 1..10 del mese precedente a M
+  function getWindowStart(m) {
+    return new Date(m.anno, m.meseIdx - 1, 1);
+  }
+  function isInWindowForMonth(m) {
+    const start = getWindowStart(m);
+    const end = new Date(m.anno, m.meseIdx - 1, GIORNO_CHIUSURA, 23, 59, 59);
+    return today >= start && today <= end;
+  }
+  function isOpen(m) {
+    if (DEMO_GENNAIO && isJanuary2027(m)) return true;
+    return isInWindowForMonth(m);
+  }
 
   function formatCode(code) {
     const s = String(code);
@@ -220,13 +232,14 @@
   function render() {
     const m = MONTHS[idx];
     const open = isOpen(m);
+    const winLabel = mLabel(getWindowStart(m));
     document.getElementById('monthLabel').textContent = mLabel(m);
     const st = document.getElementById('monthState');
     if (open) {
-      st.textContent = FORZA_APERTURA && !isWindowOpen() ? 'Aperto (Demo)' : `Aperto (1–${GIORNO_CHIUSURA})`;
+      st.textContent = DEMO_GENNAIO && isJanuary2027(m) ? 'Aperto (Demo Gennaio)' : `Aperto (1–${GIORNO_CHIUSURA} ${winLabel})`;
       st.className = 'open';
     } else {
-      st.textContent = isNextMonth(m) ? `Chiuso (finestra 1–${GIORNO_CHIUSURA})` : 'Solo consultazione';
+      st.textContent = `Chiuso (finestra: 1–${GIORNO_CHIUSURA} ${winLabel})`;
       st.className = '';
     }
     document.getElementById('prevBtn').disabled = idx <= 0;
@@ -261,8 +274,9 @@
     sent = false;
     const nome = document.getElementById('nomeSelect').value;
     const m = MONTHS[idx];
+    const winLabel = mLabel(getWindowStart(m));
     if (!isOpen(m)) {
-      showMsg(`Richieste chiuse: l'invio per ${mLabel(nextM)} è attivo dall'1 al ${GIORNO_CHIUSURA} del mese precedente.`, 'info');
+      showMsg(`Richieste chiuse per ${mLabel(m)}: finestra attiva dall'1 al ${GIORNO_CHIUSURA} ${winLabel}.`, 'info');
       return render();
     }
     document.getElementById('msg').className = 'msg hidden';
@@ -279,7 +293,7 @@
 
   document.getElementById('sendBtn').onclick = async () => {
     const m = MONTHS[idx];
-    if (!isOpen(m)) return showMsg(`Finestra chiusa: invio consentito dall'1 al ${GIORNO_CHIUSURA} del mese precedente.`, 'err');
+    if (!isOpen(m)) return showMsg(`Finestra chiusa per ${mLabel(m)}.`, 'err');
     const giorniInt = selected.map(n => Number(n)).filter(Number.isInteger);
     const { error } = await db.from('richieste_riposi').insert({
       nome: document.getElementById('nomeSelect').value,
@@ -328,14 +342,9 @@
     btnEl.disabled = false;
     btnEl.textContent = 'Azzera';
 
-    if (error) {
-      return showMgrMsg('Errore azzeramento: ' + error.message, 'err');
-    }
+    if (error) return showMgrMsg('Errore azzeramento: ' + error.message, 'err');
     if (!deleted || deleted.length === 0) {
-      return showMgrMsg(
-        'Nessuna riga eliminata su Supabase (probabile policy RLS DELETE mancante sulla tabella richieste_riposi).',
-        'err'
-      );
+      return showMgrMsg('Nessuna riga eliminata su Supabase (manca la policy RLS DELETE su richieste_riposi).', 'err');
     }
 
     showMgrMsg(`Richiesta di ${nome} azzerata.`, 'ok');
@@ -350,10 +359,7 @@
     const m = MONTHS[idx];
     document.getElementById('mgrTitle').textContent = mLabel(m);
     const { data, error } = await db.from('richieste_riposi').select('*').eq('mese_anno', mKey(m)).order('nome');
-    if (error) {
-      showMgrMsg('Errore caricamento: ' + error.message, 'err');
-      return;
-    }
+    if (error) return showMgrMsg('Errore caricamento: ' + error.message, 'err');
     mgrRows = data || [];
 
     const listEl = document.getElementById('mgrList');
