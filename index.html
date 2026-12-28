@@ -236,22 +236,16 @@
       border-color: #f2c6c6;
     }
 
-    .day-cell.spillover {
-      background: #fafafa;
-      color: #8c8c8c;
+    .day-cell.carryover {
       border-style: dashed;
-      cursor: not-allowed;
-    }
-    .day-cell.spillover.holiday {
-      color: #d68585;
-      background: #fcf4f4;
+      border-color: var(--ink);
     }
 
-    .day-cell:hover:not(.empty):not(.locked):not(.spillover) {
+    .day-cell:hover:not(.empty):not(.locked) {
       border-color: var(--ink);
       background: #fff9e0;
     }
-    .day-cell.holiday:hover:not(.empty):not(.locked):not(.spillover) {
+    .day-cell.holiday:hover:not(.empty):not(.locked) {
       border-color: var(--holiday);
       background: #ffe8e8;
     }
@@ -388,7 +382,7 @@
   <header>
     <div>
       <h1>Richieste Riposi</h1>
-      <div class="subtitle">2027 • Sun–Sat • Finestra 1–10 per mese successivo</div>
+      <div class="subtitle">2027 • Sun–Sat • Settimane complete • Finestra 1–10</div>
     </div>
     <button class="btn-ghost" id="toggleViewBtn" type="button">Area Manager</button>
   </header>
@@ -515,7 +509,7 @@
     'Diego Roi Villanueva', 'Hansel Samuel Campana Bravo', 'Joshua Ilustre'
   ];
 
-  // Festività Italia 2027 (+ Dicembre 2026 & Gennaio 2028 per eventuali code settimanali)
+  // Festività Italia 2027 (+ Dicembre 2026 & Gennaio 2028)
   const FESTIVI = {
     '2026-12-07': "S. Ambrogio",
     '2026-12-08': "Immacolata",
@@ -566,7 +560,6 @@
   const oggiMese = oggi.getMonth();
   const oggiGiorno = oggi.getDate();
 
-  // Mese successivo a quello corrente (es. in Gennaio -> Febbraio)
   const nextDate = new Date(oggiAnno, oggiMese + 1, 1);
   const targetAnno = nextDate.getFullYear();
   const targetMese = nextDate.getMonth();
@@ -574,7 +567,7 @@
   let currentIdx = MESI_DISPONIBILI.findIndex(m => m.anno === targetAnno && m.meseIdx === targetMese);
   if (currentIdx === -1) currentIdx = 1; // Gennaio 2027
 
-  let giorniSelezionati = [];
+  let giorniSelezionati = []; // Token "MM-DD" (es. "01-31", "02-04")
   let datiManager = [];
   let giaInviatoPerMese = false;
   let staffList = loadStaffList();
@@ -584,12 +577,26 @@
   function getDateKey(anno, meseIdx, g) {
     return `${anno}-${String(meseIdx + 1).padStart(2, '0')}-${String(g).padStart(2, '0')}`;
   }
+  function makeDayToken(meseIdx, g) {
+    return `${String(meseIdx + 1).padStart(2, '0')}-${String(g).padStart(2, '0')}`;
+  }
+  function formatTokenLabel(token) {
+    const str = String(token);
+    if (str.includes('-')) {
+      const [mm, dd] = str.split('-');
+      const d = new Date(2027, Number(mm) - 1, Number(dd));
+      const mShort = d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
+      return `${Number(dd)} ${mShort}`;
+    }
+    return str;
+  }
+
   function getMeseLabel(m) {
     const txt = new Date(m.anno, m.meseIdx, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
     return txt.charAt(0).toUpperCase() + txt.slice(1);
   }
-  function getShortMonth(anno, meseIdx) {
-    const txt = new Date(anno, meseIdx, 1).toLocaleDateString('it-IT', { month: 'short' });
+  function getShortMonth(meseIdx) {
+    const txt = new Date(2027, meseIdx, 1).toLocaleDateString('it-IT', { month: 'short' });
     return txt.charAt(0).toUpperCase() + txt.slice(1).replace('.', '');
   }
 
@@ -616,35 +623,38 @@
     return { isHoliday: isSun || !!festivoNome, label: festivoNome };
   }
 
-  // Costruisce le celle Sun-Sat; se l'ultima settimana ha > 4 giorni del mese, completa fino a Saturday con i giorni del mese dopo
+  // Raccoglie i giorni finali del mese precedente che formavano una settimana incompleta (< 7 giorni)
+  function getTrailingCarryoverDays(prevAnno, prevMeseIdx) {
+    const daysInPrev = new Date(prevAnno, prevMeseIdx + 1, 0).getDate();
+    const firstDow = new Date(prevAnno, prevMeseIdx, 1).getDay();
+    const totalSlots = firstDow + daysInPrev;
+    const rem = totalSlots % 7;
+    if (rem === 0) return [];
+    const out = [];
+    for (let g = daysInPrev - rem + 1; g <= daysInPrev; g++) {
+      out.push({ type: 'carryover', day: g, anno: prevAnno, meseIdx: prevMeseIdx });
+    }
+    return out;
+  }
+
+  // Costruisce griglia Sun-Sat con settimane sempre complete (rimuove le code finali < 7 e le sposta al mese dopo)
   function buildCalendarCells(m) {
-    const giorniNelMese = new Date(m.anno, m.meseIdx + 1, 0).getDate();
-    const primoGiornoSettimana = new Date(m.anno, m.meseIdx, 1).getDay(); // 0=Sun
-    const cells = [];
+    const prevDate = new Date(m.anno, m.meseIdx - 1, 1);
+    const carryoverStart = getTrailingCarryoverDays(prevDate.getFullYear(), prevDate.getMonth());
 
-    for (let i = 0; i < primoGiornoSettimana; i++) {
-      cells.push({ type: 'empty' });
-    }
-    for (let g = 1; g <= giorniNelMese; g++) {
-      cells.push({ type: 'current', day: g, anno: m.anno, meseIdx: m.meseIdx });
+    const daysInMonth = new Date(m.anno, m.meseIdx + 1, 0).getDate();
+    const monthDays = [];
+    for (let g = 1; g <= daysInMonth; g++) {
+      monthDays.push({ type: 'current', day: g, anno: m.anno, meseIdx: m.meseIdx });
     }
 
-    const remainder = cells.length % 7;
-    if (remainder !== 0) {
-      const daysInCurrentWeek = remainder;
-      const missingToSat = 7 - remainder;
-      if (daysInCurrentWeek > 4) {
-        const nextM = new Date(m.anno, m.meseIdx + 1, 1);
-        for (let g = 1; g <= missingToSat; g++) {
-          cells.push({ type: 'spillover', day: g, anno: nextM.getFullYear(), meseIdx: nextM.getMonth() });
-        }
-      } else {
-        for (let i = 0; i < missingToSat; i++) {
-          cells.push({ type: 'empty' });
-        }
-      }
+    const combined = [...carryoverStart, ...monthDays];
+    const remEnd = combined.length % 7;
+    if (remEnd !== 0) {
+      // Rimuove la coda incompleta finale (verrà assorbita dal mese successivo)
+      combined.splice(combined.length - remEnd, remEnd);
     }
-    return cells;
+    return combined;
   }
 
   function loadStaffList() {
@@ -742,37 +752,26 @@
 
     cells.forEach(c => {
       const cell = document.createElement('div');
-      if (c.type === 'empty') {
-        cell.className = 'day-cell empty';
-        grid.appendChild(cell);
-        return;
-      }
-
+      const token = makeDayToken(c.meseIdx, c.day);
       const h = getHolidayInfo(c.anno, c.meseIdx, c.day);
-      if (c.type === 'spillover') {
-        const mShort = getShortMonth(c.anno, c.meseIdx);
-        cell.className = 'day-cell spillover' + (h.isHoliday ? ' holiday' : '');
-        cell.innerHTML = `<span>${c.day}</span><span class="holiday-dot">${h.label || mShort}</span>`;
-        cell.title = `${c.day} ${mShort}${h.label ? ' • ' + h.label : ''} (fuori mese)`;
-        grid.appendChild(cell);
-        return;
-      }
+      const isCarryover = c.type === 'carryover';
 
-      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '');
-      cell.innerHTML = `<span>${c.day}</span>` + (h.label ? `<span class="holiday-dot">${h.label}</span>` : '');
-      if (h.label) cell.title = h.label;
+      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '') + (isCarryover ? ' carryover' : '');
+      const subLabel = isCarryover ? (h.label || getShortMonth(c.meseIdx)) : h.label;
+      cell.innerHTML = `<span>${c.day}</span>` + (subLabel ? `<span class="holiday-dot">${subLabel}</span>` : '');
+      cell.title = `${c.day} ${getShortMonth(c.meseIdx)}${h.label ? ' • ' + h.label : ''}${isCarryover ? ' (riporto settimana precedente)' : ''}`;
 
       if (!aperto || giaInviatoPerMese) {
         cell.classList.add('locked');
       } else {
-        const isSelected = giorniSelezionati.includes(c.day);
+        const isSelected = giorniSelezionati.includes(token);
         if (isSelected) cell.classList.add('selected');
         cell.addEventListener('click', () => {
-          if (isSelected) giorniSelezionati = giorniSelezionati.filter(d => d !== c.day);
+          if (isSelected) giorniSelezionati = giorniSelezionati.filter(d => d !== token);
           else {
             if (giorniSelezionati.length >= MAX_GIORNI) return;
-            giorniSelezionati.push(c.day);
-            giorniSelezionati.sort((a, b) => a - b);
+            giorniSelezionati.push(token);
+            giorniSelezionati.sort();
           }
           renderStaffView();
         });
@@ -845,7 +844,8 @@
       return;
     }
     giaInviatoPerMese = true;
-    showMessage(`Richiesta inviata per ${getMeseLabel(m)} — giorni: ${giorniSelezionati.join(', ')}.`, 'success');
+    const labels = giorniSelezionati.map(formatTokenLabel).join(', ');
+    showMessage(`Richiesta inviata per ${getMeseLabel(m)} — giorni: ${labels}.`, 'success');
     document.getElementById('noteInput').value = '';
     renderStaffView();
   });
@@ -893,11 +893,17 @@
     datiManager = data || [];
     document.getElementById('totaleInvii').textContent = datiManager.length;
     document.getElementById('managerList').innerHTML = datiManager.length
-      ? datiManager.map(r => `<div class="manager-row"><div><strong>${r.nome}</strong>${r.note ? `<div style="color:#666;font-size:0.8rem;margin-top:2px;">${r.note}</div>` : ''}</div><div style="font-weight:900;">${r.giorni.join(', ')}</div></div>`).join('')
+      ? datiManager.map(r => {
+          const giorniFmt = (r.giorni || []).map(formatTokenLabel).join(', ');
+          return `<div class="manager-row"><div><strong>${r.nome}</strong>${r.note ? `<div style="color:#666;font-size:0.8rem;margin-top:2px;">${r.note}</div>` : ''}</div><div style="font-weight:900;">${giorniFmt}</div></div>`;
+        }).join('')
       : '<div style="color:#666;font-size:0.85rem;">Nessuna richiesta inviata per questo mese.</div>';
 
     const mappa = {};
-    datiManager.forEach(r => r.giorni.forEach(g => (mappa[g] = mappa[g] || []).push(r.nome)));
+    datiManager.forEach(r => (r.giorni || []).forEach(g => {
+      const k = String(g).includes('-') ? String(g) : makeDayToken(m.meseIdx, Number(g));
+      (mappa[k] = mappa[k] || []).push(r.nome);
+    }));
 
     const mGrid = document.getElementById('managerCalendar');
     mGrid.innerHTML = '';
@@ -905,26 +911,15 @@
 
     cells.forEach(c => {
       const cell = document.createElement('div');
-      if (c.type === 'empty') {
-        cell.className = 'day-cell empty';
-        mGrid.appendChild(cell);
-        return;
-      }
-
+      const token = makeDayToken(c.meseIdx, c.day);
       const h = getHolidayInfo(c.anno, c.meseIdx, c.day);
-      if (c.type === 'spillover') {
-        const mShort = getShortMonth(c.anno, c.meseIdx);
-        cell.className = 'day-cell spillover' + (h.isHoliday ? ' holiday' : '');
-        cell.innerHTML = `<span>${c.day}</span><span class="holiday-dot">${h.label || mShort}</span>`;
-        mGrid.appendChild(cell);
-        return;
-      }
+      const isCarryover = c.type === 'carryover';
 
-      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '');
-      cell.innerHTML = `<span>${c.day}</span>` + (h.label ? `<span class="holiday-dot">${h.label}</span>` : '');
-      if (h.label) cell.title = h.label;
+      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '') + (isCarryover ? ' carryover' : '');
+      const subLabel = isCarryover ? (h.label || getShortMonth(c.meseIdx)) : h.label;
+      cell.innerHTML = `<span>${c.day}</span>` + (subLabel ? `<span class="holiday-dot">${subLabel}</span>` : '');
 
-      const reqs = mappa[c.day] || [];
+      const reqs = mappa[token] || [];
       if (reqs.length) {
         const dot = document.createElement('span');
         dot.className = 'count-dot';
@@ -933,9 +928,10 @@
       }
       cell.addEventListener('click', () => {
         const fest = h.label ? ` • ${h.label}` : '';
+        const lbl = formatTokenLabel(token);
         document.getElementById('dayDetail').innerHTML = reqs.length
-          ? `<strong>Giorno ${c.day}${fest} (${reqs.length}):</strong> ${reqs.join(' • ')}`
-          : `Giorno ${c.day}${fest}: nessuna richiesta.`;
+          ? `<strong>${lbl}${fest} (${reqs.length}):</strong> ${reqs.join(' • ')}`
+          : `${lbl}${fest}: nessuna richiesta.`;
       });
       mGrid.appendChild(cell);
     });
@@ -944,7 +940,12 @@
   document.getElementById('exportCsvBtn').addEventListener('click', () => {
     const key = getMeseKey(getMeseObj());
     const header = ['Nome', 'Mese', 'Giorni Richiesti', 'Note'];
-    const rows = datiManager.map(r => [`"${r.nome}"`, r.mese_anno, `"${r.giorni.join(', ')}"`, `"${(r.note || '').replace(/"/g, '""')}"`]);
+    const rows = datiManager.map(r => [
+      `"${r.nome}"`,
+      r.mese_anno,
+      `"${(r.giorni || []).map(formatTokenLabel).join(', ')}"`,
+      `"${(r.note || '').replace(/"/g, '""')}"`
+    ]);
     const blob = new Blob([[header.join(';'), ...rows.map(r => r.join(';'))].join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
