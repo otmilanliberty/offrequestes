@@ -236,11 +236,22 @@
       border-color: #f2c6c6;
     }
 
-    .day-cell:hover:not(.empty):not(.locked) {
+    .day-cell.spillover {
+      background: #fafafa;
+      color: #8c8c8c;
+      border-style: dashed;
+      cursor: not-allowed;
+    }
+    .day-cell.spillover.holiday {
+      color: #d68585;
+      background: #fcf4f4;
+    }
+
+    .day-cell:hover:not(.empty):not(.locked):not(.spillover) {
       border-color: var(--ink);
       background: #fff9e0;
     }
-    .day-cell.holiday:hover:not(.empty):not(.locked) {
+    .day-cell.holiday:hover:not(.empty):not(.locked):not(.spillover) {
       border-color: var(--holiday);
       background: #ffe8e8;
     }
@@ -270,7 +281,7 @@
     }
 
     .holiday-dot {
-      font-size: 0.52rem;
+      font-size: 0.5rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.02em;
@@ -377,7 +388,7 @@
   <header>
     <div>
       <h1>Richieste Riposi</h1>
-      <div class="subtitle">Calendario 2027 • Sun–Sat • Max 4 giorni/mese</div>
+      <div class="subtitle">2027 • Sun–Sat • Finestra 1–10 per mese successivo</div>
     </div>
     <button class="btn-ghost" id="toggleViewBtn" type="button">Area Manager</button>
   </header>
@@ -491,8 +502,8 @@
   const SUPABASE_ANON_KEY = 'sb_publishable_i8efrgZxjUBhY4RlfXnuig_1qwV1pCD';
   const PIN_MANAGER = '0811';
   const MAX_GIORNI = 4;
-  const GIORNO_CHIUSURA = 10; // Attivo dall'1 al 10 del mese
-  const FORZA_APERTURA = true; // Metti false per applicare il blocco dopo il 10
+  const GIORNO_CHIUSURA = 10; // 1–10 del mese in corso per il mese successivo
+  const FORZA_APERTURA = true; // Metti false per applicare la regola 1–10 → mese successivo
   const STORAGE_KEY_STAFF = 'riposi_staff_list_v1';
 
   const NOMI_STAFF_DEFAULT = [
@@ -504,7 +515,7 @@
     'Diego Roi Villanueva', 'Hansel Samuel Campana Bravo', 'Joshua Ilustre'
   ];
 
-  // Festività Italia 2027 (+ Dicembre 2026 per demo)
+  // Festività Italia 2027 (+ Dicembre 2026 & Gennaio 2028 per eventuali code settimanali)
   const FESTIVI = {
     '2026-12-07': "S. Ambrogio",
     '2026-12-08': "Immacolata",
@@ -522,7 +533,8 @@
     '2027-12-07': "S. Ambrogio",
     '2027-12-08': "Immacolata",
     '2027-12-25': "Natale",
-    '2027-12-26': "S. Stefano"
+    '2027-12-26': "S. Stefano",
+    '2028-01-01': "Capodanno"
   };
 
   // Mesi sfogliabili: Dicembre 2026 (demo) + tutto il 2027
@@ -554,8 +566,13 @@
   const oggiMese = oggi.getMonth();
   const oggiGiorno = oggi.getDate();
 
-  let currentIdx = MESI_DISPONIBILI.findIndex(m => m.anno === oggiAnno && m.meseIdx === oggiMese);
-  if (currentIdx === -1) currentIdx = 1;
+  // Mese successivo a quello corrente (es. in Gennaio -> Febbraio)
+  const nextDate = new Date(oggiAnno, oggiMese + 1, 1);
+  const targetAnno = nextDate.getFullYear();
+  const targetMese = nextDate.getMonth();
+
+  let currentIdx = MESI_DISPONIBILI.findIndex(m => m.anno === targetAnno && m.meseIdx === targetMese);
+  if (currentIdx === -1) currentIdx = 1; // Gennaio 2027
 
   let giorniSelezionati = [];
   let datiManager = [];
@@ -564,31 +581,70 @@
 
   function getMeseObj() { return MESI_DISPONIBILI[currentIdx]; }
   function getMeseKey(m) { return `${m.anno}-${String(m.meseIdx + 1).padStart(2, '0')}`; }
-  function getDateKey(m, g) { return `${getMeseKey(m)}-${String(g).padStart(2, '0')}`; }
+  function getDateKey(anno, meseIdx, g) {
+    return `${anno}-${String(meseIdx + 1).padStart(2, '0')}-${String(g).padStart(2, '0')}`;
+  }
   function getMeseLabel(m) {
     const txt = new Date(m.anno, m.meseIdx, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
     return txt.charAt(0).toUpperCase() + txt.slice(1);
   }
+  function getShortMonth(anno, meseIdx) {
+    const txt = new Date(anno, meseIdx, 1).toLocaleDateString('it-IT', { month: 'short' });
+    return txt.charAt(0).toUpperCase() + txt.slice(1).replace('.', '');
+  }
+
+  function isFinestraMeseSuccessivoAperta() {
+    return oggiGiorno >= 1 && oggiGiorno <= GIORNO_CHIUSURA;
+  }
 
   function isMeseAperto(m) {
-    const isOggiQuestoMese = (m.anno === oggiAnno && m.meseIdx === oggiMese);
-    if (FORZA_APERTURA && isOggiQuestoMese) return true;
-    return isOggiQuestoMese && oggiGiorno <= GIORNO_CHIUSURA;
+    const isTargetMese = (m.anno === targetAnno && m.meseIdx === targetMese);
+    if (FORZA_APERTURA && isTargetMese) return true;
+    return isTargetMese && isFinestraMeseSuccessivoAperta();
   }
 
   function getLockReason(m) {
-    const isFuturo = (m.anno > oggiAnno) || (m.anno === oggiAnno && m.meseIdx > oggiMese);
-    if (isFuturo) {
-      return `Questo mese è solo consultabile. Le richieste si apriranno dal 1° al ${GIORNO_CHIUSURA} di ${getMeseLabel(m)}.`;
-    }
-    return `Il periodo di invio per ${getMeseLabel(m)} è chiuso (attivo solo dall'1 al ${GIORNO_CHIUSURA} del mese).`;
+    const finestraLabel = getMeseLabel({ anno: oggiAnno, meseIdx: oggiMese });
+    const targetLabel = getMeseLabel({ anno: targetAnno, meseIdx: targetMese });
+    return `Solo consultabile. Le richieste per ${getMeseLabel(m)} si aprono dall'1 al ${GIORNO_CHIUSURA} del mese precedente (finestra attuale: ${finestraLabel} → ${targetLabel}).`;
   }
 
-  function getHolidayInfo(m, g) {
-    const date = new Date(m.anno, m.meseIdx, g);
+  function getHolidayInfo(anno, meseIdx, g) {
+    const date = new Date(anno, meseIdx, g);
     const isSun = date.getDay() === 0;
-    const festivoNome = FESTIVI[getDateKey(m, g)] || null;
+    const festivoNome = FESTIVI[getDateKey(anno, meseIdx, g)] || null;
     return { isHoliday: isSun || !!festivoNome, label: festivoNome };
+  }
+
+  // Costruisce le celle Sun-Sat; se l'ultima settimana ha > 4 giorni del mese, completa fino a Saturday con i giorni del mese dopo
+  function buildCalendarCells(m) {
+    const giorniNelMese = new Date(m.anno, m.meseIdx + 1, 0).getDate();
+    const primoGiornoSettimana = new Date(m.anno, m.meseIdx, 1).getDay(); // 0=Sun
+    const cells = [];
+
+    for (let i = 0; i < primoGiornoSettimana; i++) {
+      cells.push({ type: 'empty' });
+    }
+    for (let g = 1; g <= giorniNelMese; g++) {
+      cells.push({ type: 'current', day: g, anno: m.anno, meseIdx: m.meseIdx });
+    }
+
+    const remainder = cells.length % 7;
+    if (remainder !== 0) {
+      const daysInCurrentWeek = remainder;
+      const missingToSat = 7 - remainder;
+      if (daysInCurrentWeek > 4) {
+        const nextM = new Date(m.anno, m.meseIdx + 1, 1);
+        for (let g = 1; g <= missingToSat; g++) {
+          cells.push({ type: 'spillover', day: g, anno: nextM.getFullYear(), meseIdx: nextM.getMonth() });
+        }
+      } else {
+        for (let i = 0; i < missingToSat; i++) {
+          cells.push({ type: 'empty' });
+        }
+      }
+    }
+    return cells;
   }
 
   function loadStaffList() {
@@ -660,16 +716,13 @@
     const m = getMeseObj();
     const aperto = isMeseAperto(m);
     const label = getMeseLabel(m);
-    const giorniNelMese = new Date(m.anno, m.meseIdx + 1, 0).getDate();
-    // 0 = Domenica (Sun), 6 = Sabato (Sat)
-    const primoGiornoSettimana = new Date(m.anno, m.meseIdx, 1).getDay();
 
     document.getElementById('staffMonthLabel').textContent = label;
     const statusEl = document.getElementById('staffMonthStatus');
     if (aperto) {
-      statusEl.textContent = (FORZA_APERTURA && m.anno === oggiAnno && m.meseIdx === oggiMese)
+      statusEl.textContent = (FORZA_APERTURA && m.anno === targetAnno && m.meseIdx === targetMese)
         ? 'Aperto (Demo)'
-        : `Aperto fino al ${GIORNO_CHIUSURA}`;
+        : `Aperto (finestra 1–${GIORNO_CHIUSURA} del mese)`;
       statusEl.className = 'month-status open';
       document.getElementById('lockNotice').classList.add('hidden');
     } else {
@@ -685,36 +738,47 @@
 
     const grid = document.getElementById('staffCalendar');
     grid.innerHTML = '';
-    for (let i = 0; i < primoGiornoSettimana; i++) {
-      const empty = document.createElement('div');
-      empty.className = 'day-cell empty';
-      grid.appendChild(empty);
-    }
+    const cells = buildCalendarCells(m);
 
-    for (let g = 1; g <= giorniNelMese; g++) {
+    cells.forEach(c => {
       const cell = document.createElement('div');
-      const h = getHolidayInfo(m, g);
+      if (c.type === 'empty') {
+        cell.className = 'day-cell empty';
+        grid.appendChild(cell);
+        return;
+      }
+
+      const h = getHolidayInfo(c.anno, c.meseIdx, c.day);
+      if (c.type === 'spillover') {
+        const mShort = getShortMonth(c.anno, c.meseIdx);
+        cell.className = 'day-cell spillover' + (h.isHoliday ? ' holiday' : '');
+        cell.innerHTML = `<span>${c.day}</span><span class="holiday-dot">${h.label || mShort}</span>`;
+        cell.title = `${c.day} ${mShort}${h.label ? ' • ' + h.label : ''} (fuori mese)`;
+        grid.appendChild(cell);
+        return;
+      }
+
       cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '');
-      cell.innerHTML = `<span>${g}</span>` + (h.label ? `<span class="holiday-dot">${h.label}</span>` : '');
+      cell.innerHTML = `<span>${c.day}</span>` + (h.label ? `<span class="holiday-dot">${h.label}</span>` : '');
       if (h.label) cell.title = h.label;
 
       if (!aperto || giaInviatoPerMese) {
         cell.classList.add('locked');
       } else {
-        const isSelected = giorniSelezionati.includes(g);
+        const isSelected = giorniSelezionati.includes(c.day);
         if (isSelected) cell.classList.add('selected');
         cell.addEventListener('click', () => {
-          if (isSelected) giorniSelezionati = giorniSelezionati.filter(d => d !== g);
+          if (isSelected) giorniSelezionati = giorniSelezionati.filter(d => d !== c.day);
           else {
             if (giorniSelezionati.length >= MAX_GIORNI) return;
-            giorniSelezionati.push(g);
+            giorniSelezionati.push(c.day);
             giorniSelezionati.sort((a, b) => a - b);
           }
           renderStaffView();
         });
       }
       grid.appendChild(cell);
-    }
+    });
 
     document.getElementById('counterBadge').textContent = `${giorniSelezionati.length} / ${MAX_GIORNI}`;
     const nome = document.getElementById('nomeSelect').value;
@@ -812,8 +876,6 @@
   async function loadManagerData() {
     const m = getMeseObj();
     const key = getMeseKey(m);
-    const giorniNelMese = new Date(m.anno, m.meseIdx + 1, 0).getDate();
-    const primoGiornoSettimana = new Date(m.anno, m.meseIdx, 1).getDay();
 
     document.getElementById('mgrMonthLabel').textContent = getMeseLabel(m);
     document.getElementById('mgrPrevBtn').disabled = (currentIdx <= 0);
@@ -836,21 +898,33 @@
 
     const mappa = {};
     datiManager.forEach(r => r.giorni.forEach(g => (mappa[g] = mappa[g] || []).push(r.nome)));
+
     const mGrid = document.getElementById('managerCalendar');
     mGrid.innerHTML = '';
-    for (let i = 0; i < primoGiornoSettimana; i++) {
-      const empty = document.createElement('div');
-      empty.className = 'day-cell empty';
-      mGrid.appendChild(empty);
-    }
-    for (let g = 1; g <= giorniNelMese; g++) {
+    const cells = buildCalendarCells(m);
+
+    cells.forEach(c => {
       const cell = document.createElement('div');
-      const h = getHolidayInfo(m, g);
+      if (c.type === 'empty') {
+        cell.className = 'day-cell empty';
+        mGrid.appendChild(cell);
+        return;
+      }
+
+      const h = getHolidayInfo(c.anno, c.meseIdx, c.day);
+      if (c.type === 'spillover') {
+        const mShort = getShortMonth(c.anno, c.meseIdx);
+        cell.className = 'day-cell spillover' + (h.isHoliday ? ' holiday' : '');
+        cell.innerHTML = `<span>${c.day}</span><span class="holiday-dot">${h.label || mShort}</span>`;
+        mGrid.appendChild(cell);
+        return;
+      }
+
       cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '');
-      cell.innerHTML = `<span>${g}</span>` + (h.label ? `<span class="holiday-dot">${h.label}</span>` : '');
+      cell.innerHTML = `<span>${c.day}</span>` + (h.label ? `<span class="holiday-dot">${h.label}</span>` : '');
       if (h.label) cell.title = h.label;
 
-      const reqs = mappa[g] || [];
+      const reqs = mappa[c.day] || [];
       if (reqs.length) {
         const dot = document.createElement('span');
         dot.className = 'count-dot';
@@ -860,11 +934,11 @@
       cell.addEventListener('click', () => {
         const fest = h.label ? ` • ${h.label}` : '';
         document.getElementById('dayDetail').innerHTML = reqs.length
-          ? `<strong>Giorno ${g}${fest} (${reqs.length}):</strong> ${reqs.join(' • ')}`
-          : `Giorno ${g}${fest}: nessuna richiesta.`;
+          ? `<strong>Giorno ${c.day}${fest} (${reqs.length}):</strong> ${reqs.join(' • ')}`
+          : `Giorno ${c.day}${fest}: nessuna richiesta.`;
       });
       mGrid.appendChild(cell);
-    }
+    });
   }
 
   document.getElementById('exportCsvBtn').addEventListener('click', () => {
