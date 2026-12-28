@@ -7,986 +7,344 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #ffffff;
-      --surface: #ffffff;
-      --surface-alt: #f6f6f4;
-      --ink: #0d0d0d;
-      --muted: #595959;
-      --line: #0d0d0d;
-      --line-soft: #deded8;
-      --tiger: #f5b800;
-      --holiday: #c62828;
-      --holiday-bg: #fff5f5;
-      --success: #1b5e20;
+      --bg: #fff; --ink: #0d0d0d; --muted: #595959; --line: #0d0d0d;
+      --line-soft: #deded8; --tiger: #f5b800; --holiday: #c62828;
+      --holiday-bg: #fff5f5; --ok: #1b5e20;
     }
-
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      padding: 18px 14px 40px;
-    }
-
-    .container { max-width: 720px; margin: 0 auto; }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 16px;
-      border: 2px solid var(--line);
-      border-left: 8px solid var(--tiger);
-      background: var(--surface);
-      margin-bottom: 14px;
-    }
-
-    h1 {
-      font-size: 1.2rem;
-      margin: 0;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-weight: 900;
-    }
-
-    .subtitle {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 3px;
-      font-weight: 600;
-    }
-
-    .btn-ghost {
-      background: var(--ink);
-      color: var(--tiger);
-      border: 2px solid var(--ink);
-      padding: 8px 14px;
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-ghost:hover {
-      background: var(--tiger);
-      color: var(--ink);
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 0.76rem;
-      border: 1.5px solid var(--line);
-      background: var(--surface);
-      color: var(--ink);
-      cursor: pointer;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .btn-danger {
-      border-color: var(--holiday);
-      color: var(--holiday);
-      background: var(--holiday-bg);
-    }
-
-    .card {
-      background: var(--surface);
-      border: 2px solid var(--line);
-      padding: 18px;
-      margin-bottom: 14px;
-    }
-
-    .month-nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--line-soft);
-    }
-
-    .month-nav button {
-      width: 38px;
-      height: 38px;
-      border: 2px solid var(--line);
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 1.2rem;
-      font-weight: 900;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .month-nav button:hover:not(:disabled) {
-      background: var(--tiger);
-    }
-    .month-nav button:disabled {
-      opacity: 0.25;
-      cursor: not-allowed;
-    }
-
-    .month-title-box { text-align: center; }
-    .month-label {
-      font-size: 1rem;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-    .month-status {
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .month-status.open { color: var(--success); }
-
-    label {
-      display: block;
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 6px;
-    }
-
-    select, input[type="password"], input[type="text"], textarea {
-      width: 100%;
-      padding: 11px 12px;
-      border: 1.5px solid var(--line);
-      font-size: 0.95rem;
-      background: var(--surface);
-      color: var(--ink);
-      margin-bottom: 14px;
-      outline: none;
-    }
-    select:focus, input:focus, textarea:focus {
-      box-shadow: inset 0 -3px 0 var(--tiger);
-    }
-
-    .status-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 0.82rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 10px;
-    }
-
-    .badge {
-      background: var(--tiger);
-      color: var(--ink);
-      border: 1.5px solid var(--ink);
-      padding: 3px 10px;
-      font-size: 0.78rem;
-      font-weight: 900;
-    }
-
-    .weekdays, .calendar-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-    }
-
-    .weekday {
-      text-align: center;
-      font-size: 0.72rem;
-      font-weight: 900;
-      text-transform: uppercase;
-      color: var(--ink);
-      background: var(--surface-alt);
-      border-bottom: 2px solid var(--line);
-      padding: 6px 0;
-    }
-    .weekday.sun {
-      color: var(--holiday);
-      background: var(--holiday-bg);
-      border-bottom-color: var(--holiday);
-    }
-
-    .day-cell {
-      aspect-ratio: 1;
-      border: 1.5px solid var(--line-soft);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.92rem;
-      font-weight: 800;
-      cursor: pointer;
-      user-select: none;
-      background: var(--surface);
-      color: var(--ink);
-      position: relative;
-      transition: transform 0.08s ease, background 0.1s ease;
-    }
-
-    .day-cell.holiday {
-      color: var(--holiday);
-      background: var(--holiday-bg);
-      border-color: #f2c6c6;
-    }
-
-    .day-cell.spillover {
-      border-style: dashed;
-      border-color: var(--ink);
-      background: #fcfcf9;
-    }
-
-    .day-cell:hover:not(.locked) {
-      border-color: var(--ink);
-      background: #fff9e0;
-    }
-    .day-cell.holiday:hover:not(.locked) {
-      border-color: var(--holiday);
-      background: #ffe8e8;
-    }
-
-    .day-cell.selected {
-      background: var(--ink) !important;
-      color: var(--tiger) !important;
-      border-color: var(--ink) !important;
-    }
-
-    .day-cell.locked {
-      background: #f3f3f1;
-      color: #9e9e9e;
-      border-color: #e5e5e0;
-      cursor: not-allowed;
-    }
-    .day-cell.locked.holiday {
-      color: #d98282;
-      background: #faf0f0;
-      border-color: #ebd3d3;
-    }
-
-    .holiday-dot {
-      font-size: 0.5rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-      line-height: 1;
-      margin-top: 2px;
-      text-align: center;
-      max-width: 95%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .btn-primary {
-      width: 100%;
-      background: var(--tiger);
-      color: var(--ink);
-      border: 2px solid var(--ink);
-      padding: 13px;
-      font-size: 0.9rem;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-    .btn-primary:hover:not(:disabled) {
-      background: var(--ink);
-      color: var(--tiger);
-    }
-    .btn-primary:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .alert {
-      padding: 12px 14px;
-      font-size: 0.86rem;
-      margin-bottom: 14px;
-      font-weight: 700;
-      border: 2px solid var(--line);
-    }
-    .alert-error { background: #fff2f2; color: var(--holiday); border-color: var(--holiday); }
-    .alert-success { background: #eefaf0; color: var(--success); border-color: var(--success); }
-    .alert-info { background: #fff8db; color: var(--ink); border-left: 8px solid var(--tiger); }
-
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); padding: 18px 14px 40px; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border: 2px solid var(--line); border-left: 8px solid var(--tiger); margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .sub { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
+    .card { border: 2px solid var(--line); padding: 16px; margin-bottom: 14px; background: #fff; }
+    .btn { border: 2px solid var(--line); background: var(--ink); color: var(--tiger); padding: 8px 14px; font-weight: 800; text-transform: uppercase; font-size: 0.78rem; cursor: pointer; }
+    .btn:hover { background: var(--tiger); color: var(--ink); }
+    .btn-main { width: 100%; background: var(--tiger); color: var(--ink); padding: 12px; font-size: 0.9rem; margin-top: 10px; }
+    .btn-main:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-reset { border: 1.5px solid var(--holiday); background: var(--holiday-bg); color: var(--holiday); padding: 6px 10px; font-weight: 800; text-transform: uppercase; font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
+    .btn-reset:hover { background: var(--holiday); color: #fff; }
+    .nav { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid var(--line-soft); }
+    .nav button { width: 36px; height: 36px; border: 2px solid var(--line); background: #fff; font-size: 1.2rem; font-weight: 900; cursor: pointer; }
+    .nav button:disabled { opacity: 0.25; cursor: not-allowed; }
+    .nav-title { text-align: center; }
+    .nav-title strong { display: block; text-transform: uppercase; letter-spacing: 0.06em; }
+    .nav-title small { font-weight: 700; color: var(--muted); }
+    .nav-title small.open { color: var(--ok); }
+    label { display: block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; margin-bottom: 6px; }
+    select, input, textarea { width: 100%; padding: 10px; border: 1.5px solid var(--line); font-size: 0.95rem; margin-bottom: 12px; }
+    .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; }
+    .badge { background: var(--tiger); border: 1.5px solid var(--line); padding: 2px 9px; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .dow { text-align: center; font-size: 0.72rem; font-weight: 900; padding: 6px 0; background: #f6f6f4; border-bottom: 2px solid var(--line); }
+    .dow.sun { color: var(--holiday); background: var(--holiday-bg); border-bottom-color: var(--holiday); }
+    .day { aspect-ratio: 1; border: 1.5px solid var(--line-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; cursor: pointer; position: relative; user-select: none; }
+    .day.holiday { color: var(--holiday); background: var(--holiday-bg); border-color: #f2c6c6; }
+    .day.spill { border-style: dashed; border-color: var(--line); }
+    .day.locked { background: #f3f3f1; color: #9e9e9e; cursor: not-allowed; }
+    .day.sel { background: var(--ink) !important; color: var(--tiger) !important; border-color: var(--ink) !important; }
+    .tag { font-size: 0.5rem; text-transform: uppercase; max-width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dot { position: absolute; bottom: 3px; background: var(--tiger); color: var(--ink); border: 1px solid var(--line); font-size: 0.62rem; font-weight: 900; padding: 0 4px; }
+    .msg { padding: 10px 12px; border: 2px solid var(--line); font-weight: 700; font-size: 0.85rem; margin-bottom: 12px; }
+    .msg.err { background: #fff2f2; color: var(--holiday); border-color: var(--holiday); }
+    .msg.ok { background: #eefaf0; color: var(--ok); border-color: var(--ok); }
+    .msg.info { background: #fff8db; border-left: 8px solid var(--tiger); }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 0.9rem; }
+    .row:last-child { border-bottom: none; }
+    .row-meta { display: flex; align-items: center; gap: 10px; }
     .hidden { display: none !important; }
-
-    .manager-row, .staff-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--line-soft);
-      font-size: 0.9rem;
-    }
-    .manager-row:last-child, .staff-item:last-child { border-bottom: none; }
-
-    .count-dot {
-      position: absolute;
-      bottom: 3px;
-      background: var(--tiger);
-      color: var(--ink);
-      border: 1px solid var(--ink);
-      font-size: 0.62rem;
-      font-weight: 900;
-      padding: 0 5px;
-    }
-
-    .names-tooltip {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px solid var(--line-soft);
-      line-height: 1.45;
-    }
-
-    .add-row { display: flex; gap: 8px; margin-bottom: 10px; }
-    .add-row input { margin-bottom: 0; }
-    .add-row button {
-      white-space: nowrap;
-      padding: 0 16px;
-      border: 2px solid var(--ink);
-      background: var(--ink);
-      color: var(--tiger);
-      font-weight: 900;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-
-    .staff-list-box {
-      max-height: 260px;
-      overflow-y: auto;
-      border: 1.5px solid var(--line);
-      padding: 0 12px;
-      background: var(--surface-alt);
-    }
   </style>
 </head>
 <body>
-
-<div class="container">
+<div class="wrap">
   <header>
     <div>
       <h1>Richieste Riposi</h1>
-      <div class="subtitle">2027 • Sun–Sat • Maggioranza settimanale • Finestra 1–10</div>
+      <div class="sub">2027 • Sun–Sat • 1 richiesta/mese • Max 4 giorni</div>
     </div>
-    <button class="btn-ghost" id="toggleViewBtn" type="button">Area Manager</button>
+    <button class="btn" id="toggleBtn" type="button">Area Manager</button>
   </header>
 
-  <div id="bootError" class="alert alert-error hidden"></div>
-
-  <!-- VISTA STAFF -->
   <div id="staffView">
-    <div id="staffMessage" class="alert hidden"></div>
-
-    <div class="card" id="staffFormCard">
-      <div class="month-nav">
-        <button id="prevMonthBtn" type="button" aria-label="Mese precedente">‹</button>
-        <div class="month-title-box">
-          <div class="month-label" id="staffMonthLabel">—</div>
-          <div class="month-status" id="staffMonthStatus">—</div>
+    <div id="msg" class="msg hidden"></div>
+    <div class="card">
+      <div class="nav">
+        <button id="prevBtn" type="button">‹</button>
+        <div class="nav-title">
+          <strong id="monthLabel">—</strong>
+          <small id="monthState">—</small>
         </div>
-        <button id="nextMonthBtn" type="button" aria-label="Mese successivo">›</button>
+        <button id="nextBtn" type="button">›</button>
       </div>
-
-      <div id="lockNotice" class="alert alert-info hidden"></div>
 
       <label for="nomeSelect">Il tuo nome</label>
-      <select id="nomeSelect">
-        <option value="">— Seleziona il tuo nome —</option>
-      </select>
+      <select id="nomeSelect"><option value="">— Seleziona —</option></select>
 
-      <div class="status-bar">
-        <span>Seleziona fino a 4 giorni</span>
-        <span class="badge" id="counterBadge">0 / 4</span>
+      <div class="bar">
+        <span>Max 4 giorni (1 invio/mese)</span>
+        <span class="badge" id="badge">0 / 4</span>
       </div>
 
-      <div class="weekdays">
-        <div class="weekday sun">Sun</div>
-        <div class="weekday">Mon</div>
-        <div class="weekday">Tue</div>
-        <div class="weekday">Wed</div>
-        <div class="weekday">Thu</div>
-        <div class="weekday">Fri</div>
-        <div class="weekday">Sat</div>
+      <div class="grid" style="margin-bottom:6px;">
+        <div class="dow sun">Sun</div><div class="dow">Mon</div><div class="dow">Tue</div>
+        <div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div>
       </div>
-      <div class="calendar-grid" id="staffCalendar"></div>
+      <div class="grid" id="cal"></div>
 
-      <label for="noteInput" style="margin-top: 14px;">Note (opzionale)</label>
-      <textarea id="noteInput" rows="2" placeholder="Es. preferenza mattina/pomeriggio..."></textarea>
+      <label for="noteInput" style="margin-top:12px;">Note (opzionale)</label>
+      <textarea id="noteInput" rows="2"></textarea>
 
-      <button class="btn-primary" id="submitBtn" type="button" disabled>Invia richieste</button>
+      <button class="btn btn-main" id="sendBtn" type="button" disabled>Invia richieste</button>
     </div>
   </div>
 
-  <!-- VISTA MANAGER -->
-  <div id="managerView" class="hidden">
-    <div class="card" id="pinCard">
-      <label for="pinInput">Inserisci PIN Manager</label>
-      <input type="password" id="pinInput" placeholder="••••" inputmode="numeric" />
-      <button class="btn-primary" id="unlockBtn" type="button">Accedi</button>
-      <div id="pinError" class="alert alert-error hidden" style="margin-top:10px; margin-bottom:0;">PIN non valido.</div>
+  <div id="mgrView" class="hidden">
+    <div class="card" id="pinBox">
+      <label for="pinInput">PIN Manager</label>
+      <input type="password" id="pinInput" inputmode="numeric" />
+      <button class="btn btn-main" id="pinBtn" type="button">Accedi</button>
     </div>
-
-    <div id="managerContent" class="hidden">
+    <div id="mgrPanel" class="hidden">
       <div class="card">
-        <div class="month-nav">
-          <button id="mgrPrevBtn" type="button" aria-label="Mese precedente">‹</button>
-          <div class="month-title-box">
-            <div class="month-label" id="mgrMonthLabel">—</div>
-            <div class="month-status">Vista Manager</div>
-          </div>
-          <button id="mgrNextBtn" type="button" aria-label="Mese successivo">›</button>
+        <div class="bar">
+          <span id="mgrTitle">—</span>
+          <button class="btn" id="csvBtn" type="button">CSV</button>
         </div>
-
-        <div class="status-bar">
-          <span>Panoramica calendario (clicca un giorno)</span>
-          <button class="btn-ghost" id="exportCsvBtn" type="button">Esporta CSV</button>
+        <div class="grid" style="margin-bottom:6px;">
+          <div class="dow sun">Sun</div><div class="dow">Mon</div><div class="dow">Tue</div>
+          <div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div>
         </div>
-        <div class="weekdays">
-          <div class="weekday sun">Sun</div>
-          <div class="weekday">Mon</div>
-          <div class="weekday">Tue</div>
-          <div class="weekday">Wed</div>
-          <div class="weekday">Thu</div>
-          <div class="weekday">Fri</div>
-          <div class="weekday">Sat</div>
-        </div>
-        <div class="calendar-grid" id="managerCalendar"></div>
-        <div class="names-tooltip" id="dayDetail">Seleziona un giorno con richieste per vedere i nomi.</div>
+        <div class="grid" id="mgrCal"></div>
+        <div id="mgrDetail" style="margin-top:10px; font-size:0.84rem; color:var(--muted);"></div>
       </div>
-
-      <div class="card">
-        <label style="margin-bottom: 10px;">Elenco invii del mese (<span id="totaleInvii">0</span>)</label>
-        <div id="managerList"></div>
-      </div>
-
-      <div class="card">
-        <div class="status-bar">
-          <span>Gestione staff (<span id="staffCount">0</span>)</span>
-          <button class="btn-sm" id="resetStaffBtn" type="button">Ripristina elenco base</button>
-        </div>
-        <div class="add-row">
-          <input type="text" id="newStaffInput" placeholder="Nome e cognome nuovo membro..." />
-          <button id="addStaffBtn" type="button">Aggiungi</button>
-        </div>
-        <div class="staff-list-box" id="staffManageList"></div>
-      </div>
+      <div class="card" id="mgrList"></div>
     </div>
   </div>
 </div>
 
 <script>
-  // ====== CONFIGURAZIONE ======
   const SUPABASE_URL = 'https://llaurraqbquhzgmznhxb.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_i8efrgZxjUBhY4RlfXnuig_1qwV1pCD';
   const PIN_MANAGER = '0811';
-  const MAX_GIORNI = 4;
-  const GIORNO_CHIUSURA = 10; // 1–10 del mese in corso per il mese successivo
-  const FORZA_APERTURA = true; // Metti false per applicare la regola 1–10 → mese successivo
-  const STORAGE_KEY_STAFF = 'riposi_staff_list_v1';
+  const MAX_DAYS = 4;
+  const FORZA_APERTURA = true;
 
-  const NOMI_STAFF_DEFAULT = [
+  const STAFF = [
     'Carlos Eliezer Mendoza Larios', 'Maecy Villegas', 'Alessia Passoni', 'John Lester Lacsina',
     'Gerald Bryan Guevarra', 'Rhona Hernandez', 'Clarissa Callea', 'Francesca Fusetti',
     'Alyssa Kristhel Gampong', 'Phiyatida Valentina Gallerani', 'Saverio Forte', 'Keisy Mendoza',
     'Ilaria Hilao', 'Ann Raven Pangan', 'Wanvimol Kittidechpreecha', 'Jakub Stefanski',
     'Mauricio Daniel Rincon Ciprian', 'Eliana Helen Raiban Gamarra', 'Federico Cortelazzi',
     'Diego Roi Villanueva', 'Hansel Samuel Campana Bravo', 'Joshua Ilustre'
-  ];
+  ].sort((a, b) => a.localeCompare(b, 'it'));
 
-  // Festività Italia 2027 (+ bordi 2026 & 2028)
   const FESTIVI = {
-    '2026-12-07': "S. Ambrogio",
-    '2026-12-08': "Immacolata",
-    '2026-12-25': "Natale",
-    '2026-12-26': "S. Stefano",
-    '2027-01-01': "Capodanno",
-    '2027-01-06': "Epifania",
-    '2027-03-28': "Pasqua",
-    '2027-03-29': "Pasquetta",
-    '2027-04-25': "Liberazione",
-    '2027-05-01': "Lavoratori",
-    '2027-06-02': "Repubblica",
-    '2027-08-15': "Ferragosto",
-    '2027-11-01': "Ognissanti",
-    '2027-12-07': "S. Ambrogio",
-    '2027-12-08': "Immacolata",
-    '2027-12-25': "Natale",
-    '2027-12-26': "S. Stefano",
-    '2028-01-01': "Capodanno"
+    '2027-01-01': 'Capodanno', '2027-01-06': 'Epifania', '2027-03-28': 'Pasqua',
+    '2027-03-29': 'Pasquetta', '2027-04-25': 'Liberazione', '2027-05-01': 'Lavoratori',
+    '2027-06-02': 'Repubblica', '2027-08-15': 'Ferragosto', '2027-11-01': 'Ognissanti',
+    '2027-12-07': 'S. Ambrogio', '2027-12-08': 'Immacolata', '2027-12-25': 'Natale',
+    '2027-12-26': 'S. Stefano'
   };
 
-  // Mesi sfogliabili: Dicembre 2026 (demo) + tutto il 2027
-  const MESI_DISPONIBILI = [
+  const MONTHS = [
     { anno: 2026, meseIdx: 11 },
     ...Array.from({ length: 12 }, (_, i) => ({ anno: 2027, meseIdx: i }))
   ];
-  // ============================
 
-  let db = null;
-  function showBootError(msg) {
-    const el = document.getElementById('bootError');
-    el.textContent = msg;
-    el.classList.remove('hidden');
-  }
+  const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const today = new Date();
+  const nextM = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  let idx = Math.max(0, MONTHS.findIndex(m => m.anno === nextM.getFullYear() && m.meseIdx === nextM.getMonth()));
+  if (idx === -1) idx = 1;
 
-  try {
-    if (window.supabase && typeof window.supabase.createClient === 'function') {
-      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    } else {
-      showBootError('Libreria Supabase non caricata (controlla rete/blocco script).');
-    }
-  } catch (err) {
-    showBootError('Errore inizializzazione Supabase: ' + (err && err.message ? err.message : err));
-  }
+  let selected = []; // array di interi YYYYMMDD
+  let sent = false;
+  let mgrRows = [];
 
-  const oggi = new Date();
-  const oggiAnno = oggi.getFullYear();
-  const oggiMese = oggi.getMonth();
-  const oggiGiorno = oggi.getDate();
+  const pad = n => String(n).padStart(2, '0');
+  const mKey = m => `${m.anno}-${pad(m.meseIdx + 1)}`;
+  const dKey = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+  const dInt = (y, m, d) => Number(`${y}${pad(m + 1)}${pad(d)}`);
+  const mLabel = m => new Date(m.anno, m.meseIdx, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  const isOpen = m => FORZA_APERTURA || (today.getDate() <= 10 && m.anno === nextM.getFullYear() && m.meseIdx === nextM.getMonth());
 
-  const nextDate = new Date(oggiAnno, oggiMese + 1, 1);
-  const targetAnno = nextDate.getFullYear();
-  const targetMese = nextDate.getMonth();
-
-  let currentIdx = MESI_DISPONIBILI.findIndex(m => m.anno === targetAnno && m.meseIdx === targetMese);
-  if (currentIdx === -1) currentIdx = 1; // Gennaio 2027
-
-  let giorniSelezionati = []; // Interi YYYYMMDD compatibili con integer[] su Supabase
-  let datiManager = [];
-  let giaInviatoPerMese = false;
-  let staffList = loadStaffList();
-
-  function getMeseObj() { return MESI_DISPONIBILI[currentIdx]; }
-  function getMeseKey(m) { return `${m.anno}-${String(m.meseIdx + 1).padStart(2, '0')}`; }
-  function getDateKey(anno, meseIdx, g) {
-    return `${anno}-${String(meseIdx + 1).padStart(2, '0')}-${String(g).padStart(2, '0')}`;
-  }
-  function makeDayInt(anno, meseIdx, g) {
-    return Number(`${anno}${String(meseIdx + 1).padStart(2, '0')}${String(g).padStart(2, '0')}`);
-  }
-  function normalizeDayInt(val, fallbackMese) {
-    const num = Number(val);
-    if (Number.isFinite(num) && num > 10000000) return num;
-    if (Number.isFinite(num) && num >= 1 && num <= 31 && fallbackMese) {
-      return makeDayInt(fallbackMese.anno, fallbackMese.meseIdx, num);
-    }
-    const str = String(val);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return Number(str.replace(/-/g, ''));
-    if (/^\d{2}-\d{2}$/.test(str) && fallbackMese) {
-      const [mm, dd] = str.split('-');
-      return Number(`${fallbackMese.anno}${mm}${dd}`);
-    }
-    return num;
-  }
-  function formatDayIntLabel(val, fallbackMese) {
-    const code = normalizeDayInt(val, fallbackMese);
+  function formatCode(code) {
     const s = String(code);
     if (s.length === 8) {
-      const y = Number(s.slice(0, 4));
-      const m = Number(s.slice(4, 6)) - 1;
-      const d = Number(s.slice(6, 8));
-      const dt = new Date(y, m, d);
-      const mShort = dt.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '');
-      return `${d} ${mShort}`;
+      const dt = new Date(Number(s.slice(0, 4)), Number(s.slice(4, 6)) - 1, Number(s.slice(6, 8)));
+      return `${dt.getDate()} ${dt.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')}`;
     }
-    return String(val);
-  }
-  function getMeseLabel(m) {
-    const txt = new Date(m.anno, m.meseIdx, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-    return txt.charAt(0).toUpperCase() + txt.slice(1);
-  }
-  function getShortMonth(meseIdx) {
-    const txt = new Date(2027, meseIdx, 1).toLocaleDateString('it-IT', { month: 'short' });
-    return txt.charAt(0).toUpperCase() + txt.slice(1).replace('.', '');
+    return s;
   }
 
-  function isFinestraMeseSuccessivoAperta() {
-    return oggiGiorno >= 1 && oggiGiorno <= GIORNO_CHIUSURA;
-  }
-
-  function isMeseAperto(m) {
-    const isTargetMese = (m.anno === targetAnno && m.meseIdx === targetMese);
-    if (FORZA_APERTURA && isTargetMese) return true;
-    return isTargetMese && isFinestraMeseSuccessivoAperta();
-  }
-
-  function getLockReason(m) {
-    const finestraLabel = getMeseLabel({ anno: oggiAnno, meseIdx: oggiMese });
-    const targetLabel = getMeseLabel({ anno: targetAnno, meseIdx: targetMese });
-    return `Solo consultabile. Le richieste per ${getMeseLabel(m)} si aprono dall'1 al ${GIORNO_CHIUSURA} del mese precedente (finestra attuale: ${finestraLabel} → ${targetLabel}).`;
-  }
-
-  function getHolidayInfo(anno, meseIdx, g) {
-    const date = new Date(anno, meseIdx, g);
-    const isSun = date.getDay() === 0;
-    const festivoNome = FESTIVI[getDateKey(anno, meseIdx, g)] || null;
-    return { isHoliday: isSun || !!festivoNome, label: festivoNome };
-  }
-
-  // Costruisce le settimane Sun-Sat continue e assegna ogni settimana al mese con più giorni
-  function buildWeeksForRange(startYear, startMonthIdx, endYear, endMonthIdx) {
-    const firstDay = new Date(startYear, startMonthIdx, 1);
-    const startSun = new Date(startYear, startMonthIdx, 1 - firstDay.getDay());
-    const lastDay = new Date(endYear, endMonthIdx + 1, 0);
-
+  function buildWeeks() {
+    const start = new Date(2026, 11, 1);
+    const cur = new Date(2026, 11, 1 - start.getDay());
+    const end = new Date(2028, 0, 31);
     const weeks = [];
-    const cursor = new Date(startSun);
-
-    while (cursor <= lastDay) {
+    while (cur <= end) {
       const days = [];
-      const counts = new Map();
-
+      const counts = {};
       for (let i = 0; i < 7; i++) {
-        const d = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + i);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        counts.set(key, (counts.get(key) || 0) + 1);
-        days.push({
-          anno: d.getFullYear(),
-          meseIdx: d.getMonth(),
-          day: d.getDate(),
-          code: makeDayInt(d.getFullYear(), d.getMonth(), d.getDate())
-        });
+        const d = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + i);
+        const k = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+        counts[k] = (counts[k] || 0) + 1;
+        days.push({ anno: d.getFullYear(), meseIdx: d.getMonth(), day: d.getDate(), code: dInt(d.getFullYear(), d.getMonth(), d.getDate()) });
       }
-
-      let ownerKey = '';
-      let maxCount = -1;
-      counts.forEach((cnt, k) => {
-        if (cnt > maxCount) {
-          maxCount = cnt;
-          ownerKey = k;
-        }
-      });
-
+      const ownerKey = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
       weeks.push({ ownerKey, days });
-      cursor.setDate(cursor.getDate() + 7);
+      cur.setDate(cur.getDate() + 7);
     }
-
     return weeks;
   }
+  const WEEKS = buildWeeks();
+  const cellsFor = m => WEEKS.filter(w => w.ownerKey === mKey(m)).flatMap(w => w.days.map(d => ({ ...d, spill: d.anno !== m.anno || d.meseIdx !== m.meseIdx })));
 
-  const ALL_WEEKS = buildWeeksForRange(2026, 11, 2028, 0);
-
-  function getCellsForMonth(m) {
-    const ownerKey = getMeseKey(m);
-    const ownedWeeks = ALL_WEEKS.filter(w => w.ownerKey === ownerKey);
-    const cells = [];
-    ownedWeeks.forEach(w => {
-      w.days.forEach(d => {
-        cells.push({
-          ...d,
-          isSpillover: (d.anno !== m.anno || d.meseIdx !== m.meseIdx)
-        });
-      });
-    });
-    return cells;
-  }
-
-  function loadStaffList() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_STAFF);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (_) {}
-    return [...NOMI_STAFF_DEFAULT];
-  }
-  function saveStaffList() {
-    try { localStorage.setItem(STORAGE_KEY_STAFF, JSON.stringify(staffList)); } catch (_) {}
-  }
-
-  function populateStaffSelect() {
-    const nomeSelect = document.getElementById('nomeSelect');
-    const currentVal = nomeSelect.value;
-    nomeSelect.innerHTML = '<option value="">— Seleziona il tuo nome —</option>';
-    [...staffList].sort((a, b) => a.localeCompare(b, 'it')).forEach(nome => {
-      const opt = document.createElement('option');
-      opt.value = nome;
-      opt.textContent = nome;
-      nomeSelect.appendChild(opt);
-    });
-    if (staffList.includes(currentVal)) nomeSelect.value = currentVal;
-  }
-
-  function renderStaffManagerList() {
-    const box = document.getElementById('staffManageList');
-    document.getElementById('staffCount').textContent = staffList.length;
-    const sorted = [...staffList].sort((a, b) => a.localeCompare(b, 'it'));
-    box.innerHTML = sorted.length
-      ? sorted.map(nome => `<div class="staff-item"><span>${nome}</span><button class="btn-sm btn-danger" type="button" data-remove="${encodeURIComponent(nome)}">Rimuovi</button></div>`).join('')
-      : '<div style="padding:10px 0;color:#666;font-size:0.85rem;">Nessun membro in elenco.</div>';
-
-    box.querySelectorAll('[data-remove]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        staffList = staffList.filter(n => n !== decodeURIComponent(btn.getAttribute('data-remove')));
-        saveStaffList(); populateStaffSelect(); renderStaffManagerList();
-      });
-    });
-  }
-
-  document.getElementById('addStaffBtn').addEventListener('click', () => {
-    const input = document.getElementById('newStaffInput');
-    const nome = input.value.trim().replace(/\s+/g, ' ');
-    if (!nome) return;
-    if (staffList.some(n => n.toLowerCase() === nome.toLowerCase())) return alert('Nominativo già presente.');
-    staffList.push(nome);
-    saveStaffList(); input.value = ''; populateStaffSelect(); renderStaffManagerList();
-  });
-
-  document.getElementById('resetStaffBtn').addEventListener('click', () => {
-    if (!confirm('Ripristinare la lista iniziale dei 22 membri?')) return;
-    staffList = [...NOMI_STAFF_DEFAULT];
-    saveStaffList(); populateStaffSelect(); renderStaffManagerList();
-  });
-
-  function showMessage(text, type) {
-    const el = document.getElementById('staffMessage');
+  function showMsg(text, cls) {
+    const el = document.getElementById('msg');
     el.textContent = text;
-    el.className = `alert alert-${type}`;
-    el.classList.remove('hidden');
+    el.className = `msg ${cls}`;
   }
 
-  function renderStaffView() {
-    const m = getMeseObj();
-    const aperto = isMeseAperto(m);
-    const label = getMeseLabel(m);
+  function render() {
+    const m = MONTHS[idx];
+    const open = isOpen(m);
+    document.getElementById('monthLabel').textContent = mLabel(m);
+    const st = document.getElementById('monthState');
+    st.textContent = open ? 'Aperto' : 'Solo consultazione';
+    st.className = open ? 'open' : '';
+    document.getElementById('prevBtn').disabled = idx <= 0;
+    document.getElementById('nextBtn').disabled = idx >= MONTHS.length - 1;
 
-    document.getElementById('staffMonthLabel').textContent = label;
-    const statusEl = document.getElementById('staffMonthStatus');
-    if (aperto) {
-      statusEl.textContent = (FORZA_APERTURA && m.anno === targetAnno && m.meseIdx === targetMese)
-        ? 'Aperto (Demo)'
-        : `Aperto (finestra 1–${GIORNO_CHIUSURA} del mese)`;
-      statusEl.className = 'month-status open';
-      document.getElementById('lockNotice').classList.add('hidden');
-    } else {
-      statusEl.textContent = 'Non selezionabile';
-      statusEl.className = 'month-status';
-      const notice = document.getElementById('lockNotice');
-      notice.textContent = getLockReason(m);
-      notice.classList.remove('hidden');
-    }
-
-    document.getElementById('prevMonthBtn').disabled = (currentIdx <= 0);
-    document.getElementById('nextMonthBtn').disabled = (currentIdx >= MESI_DISPONIBILI.length - 1);
-
-    const grid = document.getElementById('staffCalendar');
-    grid.innerHTML = '';
-    const cells = getCellsForMonth(m);
-
-    cells.forEach(c => {
-      const cell = document.createElement('div');
-      const h = getHolidayInfo(c.anno, c.meseIdx, c.day);
-      const subLabel = c.isSpillover ? (h.label || getShortMonth(c.meseIdx)) : h.label;
-
-      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '') + (c.isSpillover ? ' spillover' : '');
-      cell.innerHTML = `<span>${c.day}</span>` + (subLabel ? `<span class="holiday-dot">${subLabel}</span>` : '');
-      cell.title = `${c.day} ${getShortMonth(c.meseIdx)}${h.label ? ' • ' + h.label : ''}${c.isSpillover ? ' (settimana assegnata a ' + label + ')' : ''}`;
-
-      if (!aperto || giaInviatoPerMese) {
-        cell.classList.add('locked');
-      } else {
-        const isSelected = giorniSelezionati.includes(c.code);
-        if (isSelected) cell.classList.add('selected');
-        cell.addEventListener('click', () => {
-          if (isSelected) giorniSelezionati = giorniSelezionati.filter(d => d !== c.code);
-          else {
-            if (giorniSelezionati.length >= MAX_GIORNI) return;
-            giorniSelezionati.push(c.code);
-            giorniSelezionati.sort((a, b) => a - b);
-          }
-          renderStaffView();
-        });
+    const cal = document.getElementById('cal');
+    cal.innerHTML = '';
+    cellsFor(m).forEach(c => {
+      const fest = FESTIVI[dKey(c.anno, c.meseIdx, c.day)];
+      const isHol = new Date(c.anno, c.meseIdx, c.day).getDay() === 0 || !!fest;
+      const el = document.createElement('div');
+      el.className = 'day' + (isHol ? ' holiday' : '') + (c.spill ? ' spill' : '') + (!open || sent ? ' locked' : '') + (selected.includes(c.code) ? ' sel' : '');
+      el.innerHTML = `<span>${c.day}</span>` + (fest ? `<span class="tag">${fest}</span>` : '');
+      if (open && !sent) {
+        el.onclick = () => {
+          const i = selected.indexOf(c.code);
+          if (i >= 0) selected.splice(i, 1);
+          else if (selected.length < MAX_DAYS) selected.push(c.code);
+          selected.sort((a, b) => a - b);
+          render();
+        };
       }
-      grid.appendChild(cell);
+      cal.appendChild(el);
     });
 
-    document.getElementById('counterBadge').textContent = `${giorniSelezionati.length} / ${MAX_GIORNI}`;
-    const nome = document.getElementById('nomeSelect').value;
-    document.getElementById('noteInput').disabled = !aperto || giaInviatoPerMese;
-    document.getElementById('submitBtn').disabled = !(aperto && !giaInviatoPerMese && nome && giorniSelezionati.length > 0 && db);
+    document.getElementById('badge').textContent = `${selected.length} / ${MAX_DAYS}`;
+    document.getElementById('noteInput').disabled = !open || sent;
+    document.getElementById('sendBtn').disabled = !(open && !sent && document.getElementById('nomeSelect').value && selected.length && db);
   }
 
-  async function checkAlreadySent() {
-    document.getElementById('staffMessage').classList.add('hidden');
-    giaInviatoPerMese = false;
+  async function checkSent() {
+    sent = false;
+    document.getElementById('msg').className = 'msg hidden';
     const nome = document.getElementById('nomeSelect').value;
-    const m = getMeseObj();
-    if (!nome || !db || !isMeseAperto(m)) {
-      renderStaffView();
-      return;
-    }
-
-    const { data, error } = await db.from('richieste_riposi').select('id')
-      .eq('nome', nome).eq('mese_anno', getMeseKey(m)).maybeSingle();
-
-    if (error) {
-      showMessage('Errore lettura Supabase: ' + error.message, 'error');
-    } else if (data) {
-      giaInviatoPerMese = true;
-      showMessage(`Hai già inviato le tue richieste per ${getMeseLabel(m)}.`, 'error');
-    }
-    renderStaffView();
+    if (!nome || !db) return render();
+    const { data } = await db.from('richieste_riposi').select('id').eq('nome', nome).eq('mese_anno', mKey(MONTHS[idx])).maybeSingle();
+    if (data) { sent = true; showMsg('Richiesta già inviata per questo mese.', 'err'); }
+    render();
   }
 
-  function changeMonth(delta) {
-    const next = currentIdx + delta;
-    if (next < 0 || next >= MESI_DISPONIBILI.length) return;
-    currentIdx = next;
-    giorniSelezionati = [];
-    document.getElementById('staffMessage').classList.add('hidden');
-    checkAlreadySent();
-    if (!document.getElementById('managerContent').classList.contains('hidden')) {
-      loadManagerData();
-    }
-  }
+  document.getElementById('nomeSelect').innerHTML = '<option value="">— Seleziona —</option>' + STAFF.map(n => `<option value="${n}">${n}</option>`).join('');
+  document.getElementById('nomeSelect').onchange = checkSent;
+  document.getElementById('prevBtn').onclick = () => { if (idx > 0) { idx--; selected = []; checkSent(); } };
+  document.getElementById('nextBtn').onclick = () => { if (idx < MONTHS.length - 1) { idx++; selected = []; checkSent(); } };
 
-  document.getElementById('prevMonthBtn').addEventListener('click', () => changeMonth(-1));
-  document.getElementById('nextMonthBtn').addEventListener('click', () => changeMonth(1));
-  document.getElementById('mgrPrevBtn').addEventListener('click', () => changeMonth(-1));
-  document.getElementById('mgrNextBtn').addEventListener('click', () => changeMonth(1));
-  document.getElementById('nomeSelect').addEventListener('change', checkAlreadySent);
-
-  document.getElementById('submitBtn').addEventListener('click', async () => {
-    const m = getMeseObj();
-    const nome = document.getElementById('nomeSelect').value;
-    const note = document.getElementById('noteInput').value.trim();
-    const btn = document.getElementById('submitBtn');
-    btn.disabled = true;
-    btn.textContent = 'Invio in corso...';
-
+  document.getElementById('sendBtn').onclick = async () => {
+    const m = MONTHS[idx];
+    const giorniInt = selected.map(n => Number(n)).filter(Number.isInteger);
     const { error } = await db.from('richieste_riposi').insert({
-      nome, mese_anno: getMeseKey(m), giorni: giorniSelezionati, note
+      nome: document.getElementById('nomeSelect').value,
+      mese_anno: mKey(m),
+      giorni: giorniInt,
+      note: document.getElementById('noteInput').value.trim()
+    });
+    if (error) return showMsg(error.code === '23505' ? 'Richiesta già presente per questo mese.' : 'Errore salvataggio: ' + error.message, 'err');
+    sent = true;
+    document.getElementById('noteInput').value = '';
+    showMsg('Richiesta inviata.', 'ok');
+    render();
+  };
+
+  document.getElementById('toggleBtn').onclick = () => {
+    const isMgr = !document.getElementById('mgrView').classList.contains('hidden');
+    document.getElementById('mgrView').classList.toggle('hidden', isMgr);
+    document.getElementById('staffView').classList.toggle('hidden', !isMgr);
+    document.getElementById('toggleBtn').textContent = isMgr ? 'Area Manager' : 'Torna a Staff';
+    if (!isMgr && !document.getElementById('mgrPanel').classList.contains('hidden')) loadMgr();
+  };
+
+  document.getElementById('pinBtn').onclick = () => {
+    if (document.getElementById('pinInput').value !== PIN_MANAGER) return alert('PIN non valido');
+    document.getElementById('pinBox').classList.add('hidden');
+    document.getElementById('mgrPanel').classList.remove('hidden');
+    loadMgr();
+  };
+
+  async function resetUserRequest(id, nome) {
+    if (!confirm(`Azzerare la richiesta di ${nome} per questo mese?`)) return;
+    const { error } = await db.from('richieste_riposi').delete().eq('id', id);
+    if (error) return alert('Errore azzeramento: ' + error.message);
+    await loadMgr();
+    if (document.getElementById('nomeSelect').value === nome) {
+      selected = [];
+      await checkSent();
+    }
+  }
+
+  async function loadMgr() {
+    const m = MONTHS[idx];
+    document.getElementById('mgrTitle').textContent = mLabel(m);
+    const { data } = await db.from('richieste_riposi').select('*').eq('mese_anno', mKey(m)).order('nome');
+    mgrRows = data || [];
+
+    const listEl = document.getElementById('mgrList');
+    listEl.innerHTML = mgrRows.length
+      ? mgrRows.map(r => {
+          const giorniTxt = (r.giorni || []).map(formatCode).join(', ');
+          return `<div class="row">
+            <div><strong>${r.nome}</strong>${r.note ? `<div style="font-size:0.78rem;color:var(--muted);">${r.note}</div>` : ''}</div>
+            <div class="row-meta">
+              <span>${giorniTxt}</span>
+              <button class="btn-reset" type="button" data-id="${r.id}" data-nome="${encodeURIComponent(r.nome)}">Azzera</button>
+            </div>
+          </div>`;
+        }).join('')
+      : 'Nessun invio.';
+
+    listEl.querySelectorAll('.btn-reset').forEach(btn => {
+      btn.onclick = () => resetUserRequest(btn.getAttribute('data-id'), decodeURIComponent(btn.getAttribute('data-nome')));
     });
 
-    btn.textContent = 'Invia richieste';
-    if (error) {
-      showMessage(error.code === '23505' ? `Richiesta già presente per ${nome}.` : 'Errore salvataggio: ' + error.message, 'error');
-      btn.disabled = false;
-      return;
-    }
-    giaInviatoPerMese = true;
-    const labels = giorniSelezionati.map(d => formatDayIntLabel(d, m)).join(', ');
-    showMessage(`Richiesta inviata per ${getMeseLabel(m)} — giorni: ${labels}.`, 'success');
-    document.getElementById('noteInput').value = '';
-    renderStaffView();
-  });
-
-  // ====== VISTE & MANAGER ======
-  const staffView = document.getElementById('staffView');
-  const managerView = document.getElementById('managerView');
-  const toggleBtn = document.getElementById('toggleViewBtn');
-
-  toggleBtn.addEventListener('click', () => {
-    const showingManager = !managerView.classList.contains('hidden');
-    managerView.classList.toggle('hidden', showingManager);
-    staffView.classList.toggle('hidden', !showingManager);
-    toggleBtn.textContent = showingManager ? 'Area Manager' : 'Torna a Staff';
-  });
-
-  document.getElementById('unlockBtn').addEventListener('click', async () => {
-    if (document.getElementById('pinInput').value !== PIN_MANAGER) {
-      return document.getElementById('pinError').classList.remove('hidden');
-    }
-    document.getElementById('pinError').classList.add('hidden');
-    document.getElementById('pinCard').classList.add('hidden');
-    document.getElementById('managerContent').classList.remove('hidden');
-    renderStaffManagerList();
-    await loadManagerData();
-  });
-
-  async function loadManagerData() {
-    const m = getMeseObj();
-    const key = getMeseKey(m);
-
-    document.getElementById('mgrMonthLabel').textContent = getMeseLabel(m);
-    document.getElementById('mgrPrevBtn').disabled = (currentIdx <= 0);
-    document.getElementById('mgrNextBtn').disabled = (currentIdx >= MESI_DISPONIBILI.length - 1);
-    document.getElementById('dayDetail').textContent = 'Seleziona un giorno con richieste per vedere i nomi.';
-
-    if (!db) return;
-    const { data, error } = await db.from('richieste_riposi').select('*')
-      .eq('mese_anno', key).order('nome', { ascending: true });
-    if (error) {
-      document.getElementById('managerList').textContent = 'Errore caricamento dati: ' + error.message;
-      return;
-    }
-
-    datiManager = data || [];
-    document.getElementById('totaleInvii').textContent = datiManager.length;
-    document.getElementById('managerList').innerHTML = datiManager.length
-      ? datiManager.map(r => {
-          const giorniFmt = (r.giorni || []).map(d => formatDayIntLabel(d, m)).join(', ');
-          return `<div class="manager-row"><div><strong>${r.nome}</strong>${r.note ? `<div style="color:#666;font-size:0.8rem;margin-top:2px;">${r.note}</div>` : ''}</div><div style="font-weight:900;">${giorniFmt}</div></div>`;
-        }).join('')
-      : '<div style="color:#666;font-size:0.85rem;">Nessuna richiesta inviata per questo mese.</div>';
-
-    const mappa = {};
-    datiManager.forEach(r => (r.giorni || []).forEach(g => {
-      const code = normalizeDayInt(g, m);
-      (mappa[code] = mappa[code] || []).push(r.nome);
-    }));
-
-    const mGrid = document.getElementById('managerCalendar');
-    mGrid.innerHTML = '';
-    const cells = getCellsForMonth(m);
-
-    cells.forEach(c => {
-      const cell = document.createElement('div');
-      const h = getHolidayInfo(c.anno, c.meseIdx, c.day);
-      const subLabel = c.isSpillover ? (h.label || getShortMonth(c.meseIdx)) : h.label;
-
-      cell.className = 'day-cell' + (h.isHoliday ? ' holiday' : '') + (c.isSpillover ? ' spillover' : '');
-      cell.innerHTML = `<span>${c.day}</span>` + (subLabel ? `<span class="holiday-dot">${subLabel}</span>` : '');
-
-      const reqs = mappa[c.code] || [];
-      if (reqs.length) {
-        const dot = document.createElement('span');
-        dot.className = 'count-dot';
-        dot.textContent = reqs.length;
-        cell.appendChild(dot);
-      }
-      cell.addEventListener('click', () => {
-        const fest = h.label ? ` • ${h.label}` : '';
-        const lbl = formatDayIntLabel(c.code, m);
-        document.getElementById('dayDetail').innerHTML = reqs.length
-          ? `<strong>${lbl}${fest} (${reqs.length}):</strong> ${reqs.join(' • ')}`
-          : `${lbl}${fest}: nessuna richiesta.`;
-      });
-      mGrid.appendChild(cell);
+    const map = {};
+    mgrRows.forEach(r => (r.giorni || []).forEach(g => (map[Number(g)] = map[Number(g)] || []).push(r.nome)));
+    const cal = document.getElementById('mgrCal');
+    cal.innerHTML = '';
+    cellsFor(m).forEach(c => {
+      const reqs = map[c.code] || [];
+      const el = document.createElement('div');
+      el.className = 'day' + (c.spill ? ' spill' : '');
+      el.innerHTML = `<span>${c.day}</span>` + (reqs.length ? `<span class="dot">${reqs.length}</span>` : '');
+      el.onclick = () => document.getElementById('mgrDetail').textContent = `${formatCode(c.code)}: ${reqs.join(', ') || 'nessuna richiesta'}`;
+      cal.appendChild(el);
     });
   }
 
-  document.getElementById('exportCsvBtn').addEventListener('click', () => {
-    const m = getMeseObj();
-    const key = getMeseKey(m);
-    const header = ['Nome', 'Mese', 'Giorni Richiesti', 'Note'];
-    const rows = datiManager.map(r => [
-      `"${r.nome}"`,
-      r.mese_anno,
-      `"${(r.giorni || []).map(d => formatDayIntLabel(d, m)).join(', ')}"`,
-      `"${(r.note || '').replace(/"/g, '""')}"`
-    ]);
-    const blob = new Blob([[header.join(';'), ...rows.map(r => r.join(';'))].join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+  document.getElementById('csvBtn').onclick = () => {
+    const csv = ['Nome;Mese;Giorni;Note', ...mgrRows.map(r => `"${r.nome}";${r.mese_anno};"${(r.giorni || []).map(formatCode).join(', ')}";"${(r.note || '').replace(/"/g, '""')}"`)].join('\n');
     const a = document.createElement('a');
-    a.href = url; a.download = `richieste_riposi_${key}.csv`; a.click();
-    URL.revokeObjectURL(url);
-  });
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = `riposi_${mKey(MONTHS[idx])}.csv`;
+    a.click();
+  };
 
-  populateStaffSelect();
-  renderStaffView();
+  render();
 </script>
 </body>
 </html>
