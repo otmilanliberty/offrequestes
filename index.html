@@ -130,7 +130,7 @@
   const PIN_MANAGER = '0811';
   const MAX_DAYS = 4;
   const GIORNO_CHIUSURA = 10;
-  const DEMO_GENNAIO = true; // Unica eccezione: apre solo Gennaio 2027 per test
+  const DEMO_GENNAIO = false; // Metti true solo per testare invio su Gennaio 2027
 
   const STAFF = [
     'Carlos Eliezer Mendoza Larios', 'Maecy Villegas', 'Alessia Passoni', 'John Lester Lacsina',
@@ -157,7 +157,11 @@
   const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const today = new Date();
 
-  let idx = MONTHS.findIndex(m => m.anno === 2027 && m.meseIdx === 0); // Parte su Gennaio 2027
+  // Dal giorno 11 in poi la homepage punta a 2 mesi avanti (es. 11+ dic -> feb); 1..10 -> 1 mese avanti
+  const offsetHomepage = today.getDate() >= 11 ? 2 : 1;
+  const homeDate = new Date(today.getFullYear(), today.getMonth() + offsetHomepage, 1);
+
+  let idx = MONTHS.findIndex(m => m.anno === homeDate.getFullYear() && m.meseIdx === homeDate.getMonth());
   if (idx === -1) idx = 1;
 
   let selected = [];
@@ -170,19 +174,12 @@
   const dInt = (y, m, d) => Number(`${y}${pad(m + 1)}${pad(d)}`);
   const mLabel = m => new Date(m.anno, m.meseIdx, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
   const isJanuary2027 = m => m.anno === 2027 && m.meseIdx === 0;
+  const isCurrentMonthWindow = () => today.getDate() >= 1 && today.getDate() <= GIORNO_CHIUSURA;
+  const isHomeMonth = m => m.anno === homeDate.getFullYear() && m.meseIdx === homeDate.getMonth();
 
-  // Per un mese M (anno, meseIdx), la finestra valida è 1..10 del mese precedente a M
-  function getWindowStart(m) {
-    return new Date(m.anno, m.meseIdx - 1, 1);
-  }
-  function isInWindowForMonth(m) {
-    const start = getWindowStart(m);
-    const end = new Date(m.anno, m.meseIdx - 1, GIORNO_CHIUSURA, 23, 59, 59);
-    return today >= start && today <= end;
-  }
   function isOpen(m) {
     if (DEMO_GENNAIO && isJanuary2027(m)) return true;
-    return isInWindowForMonth(m);
+    return isHomeMonth(m) && isCurrentMonthWindow();
   }
 
   function formatCode(code) {
@@ -232,14 +229,14 @@
   function render() {
     const m = MONTHS[idx];
     const open = isOpen(m);
-    const winLabel = mLabel(getWindowStart(m));
+    const curMonthLabel = mLabel({ anno: today.getFullYear(), meseIdx: today.getMonth() });
     document.getElementById('monthLabel').textContent = mLabel(m);
     const st = document.getElementById('monthState');
     if (open) {
-      st.textContent = DEMO_GENNAIO && isJanuary2027(m) ? 'Aperto (Demo Gennaio)' : `Aperto (1–${GIORNO_CHIUSURA} ${winLabel})`;
+      st.textContent = DEMO_GENNAIO && isJanuary2027(m) ? 'Aperto (Demo Gennaio)' : `Aperto (finestra 1–${GIORNO_CHIUSURA} ${curMonthLabel})`;
       st.className = 'open';
     } else {
-      st.textContent = `Chiuso (finestra: 1–${GIORNO_CHIUSURA} ${winLabel})`;
+      st.textContent = `Chiuso (apre 1–${GIORNO_CHIUSURA} del mese in corso)`;
       st.className = '';
     }
     document.getElementById('prevBtn').disabled = idx <= 0;
@@ -274,9 +271,9 @@
     sent = false;
     const nome = document.getElementById('nomeSelect').value;
     const m = MONTHS[idx];
-    const winLabel = mLabel(getWindowStart(m));
+    const curMonthLabel = mLabel({ anno: today.getFullYear(), meseIdx: today.getMonth() });
     if (!isOpen(m)) {
-      showMsg(`Richieste chiuse per ${mLabel(m)}: finestra attiva dall'1 al ${GIORNO_CHIUSURA} ${winLabel}.`, 'info');
+      showMsg(`Richieste chiuse per ${mLabel(m)}: l'apertura è dall'1 al ${GIORNO_CHIUSURA} del mese in corso (${curMonthLabel}).`, 'info');
       return render();
     }
     document.getElementById('msg').className = 'msg hidden';
