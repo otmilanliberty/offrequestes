@@ -3,460 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Richieste Riposi</title>
+  <title>Richieste Riposi • 2027</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f7f7f7;
-      --card: #ffffff;
-      --text: #111111;
-      --muted: #666666;
-      --border: #e2e2e2;
-      --highlight: #f5c518;
-      --danger: #d93025;
-      --success: #188038;
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-alt: #f6f6f4;
+      --ink: #0d0d0d;
+      --muted: #595959;
+      --line: #0d0d0d;
+      --line-soft: #deded8;
+      --tiger: #f5b800;
+      --danger: #c62828;
+      --success: #1b5e20;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
-      color: var(--text);
-      padding: 16px;
+      color: var(--ink);
+      padding: 18px 14px 40px;
     }
+
     .container { max-width: 720px; margin: 0 auto; }
+
     header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 2px solid var(--line);
+      border-left: 8px solid var(--tiger);
+      background: var(--surface);
+      margin-bottom: 14px;
     }
-    h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
-    .subtitle { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+
+    h1 {
+      font-size: 1.2rem;
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 900;
+    }
+
+    .subtitle {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
     .btn-ghost {
-      background: transparent; border: 1px solid var(--text); color: var(--text);
-      padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      background: var(--ink);
+      color: var(--tiger);
+      border: 2px solid var(--ink);
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      white-space: nowrap;
     }
+    .btn-ghost:hover {
+      background: var(--tiger);
+      color: var(--ink);
+    }
+
     .btn-sm {
-      padding: 5px 10px; font-size: 0.78rem; border-radius: 6px;
-      border: 1px solid var(--border); background: #fff; cursor: pointer; font-weight: 600;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      border: 1.5px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
-    .btn-danger { border-color: #f5c2c0; color: var(--danger); background: #fce8e6; }
+
+    .btn-danger {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: #fff5f5;
+    }
+
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 10px; padding: 18px; margin-bottom: 16px;
+      background: var(--surface);
+      border: 2px solid var(--line);
+      padding: 18px;
+      margin-bottom: 14px;
     }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
+
+    .month-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--line-soft);
+    }
+
+    .month-nav button {
+      width: 38px;
+      height: 38px;
+      border: 2px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .month-nav button:hover:not(:disabled) {
+      background: var(--tiger);
+    }
+    .month-nav button:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+
+    .month-title-box {
+      text-align: center;
+    }
+    .month-label {
+      font-size: 1rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .month-status {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .month-status.open {
+      color: var(--success);
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
     select, input[type="password"], input[type="text"], textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 6px; font-size: 0.95rem; background: #fff; margin-bottom: 14px;
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--line);
+      font-size: 0.95rem;
+      background: var(--surface);
+      color: var(--ink);
+      margin-bottom: 14px;
+      outline: none;
     }
+    select:focus, input:focus, textarea:focus {
+      box-shadow: inset 0 -3px 0 var(--tiger);
+    }
+
     .status-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 8px; flex-wrap: wrap; font-size: 0.85rem; margin-bottom: 10px; font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
     }
+
     .badge {
-      background: var(--highlight); color: var(--text);
-      padding: 3px 8px; border-radius: 99px; font-size: 0.78rem; font-weight: 700;
-    }
-    .weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .weekday { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
-    .day-cell {
-      aspect-ratio: 1; border: 1px solid var(--border); border-radius: 8px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-size: 0.9rem; font-weight: 600; cursor: pointer; user-select: none;
-      background: #fff; position: relative;
-    }
-    .day-cell.empty { border: none; background: transparent; cursor: default; }
-    .day-cell.selected { background: var(--text); color: var(--highlight); border-color: var(--text); }
-    .btn-primary {
-      width: 100%; background: var(--text); color: #fff; border: none;
-      padding: 12px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 12px;
-    }
-    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
-    .alert { padding: 12px 14px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 14px; font-weight: 500; }
-    .alert-error { background: #fce8e6; color: var(--danger); border: 1px solid #f5c2c0; }
-    .alert-success { background: #e6f4ea; color: var(--success); border: 1px solid #b7dfc2; }
-    .alert-info { background: #fff8dc; color: #5c4b00; border: 1px solid #f0dc82; }
-    .hidden { display: none !important; }
-    .manager-row, .staff-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem;
-    }
-    .manager-row:last-child, .staff-item:last-child { border-bottom: none; }
-    .count-dot {
-      position: absolute; bottom: 4px; background: var(--highlight); color: var(--text);
-      font-size: 0.65rem; font-weight: 800; padding: 1px 5px; border-radius: 99px;
-    }
-    .names-tooltip { font-size: 0.8rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
-    .add-row { display: flex; gap: 8px; margin-bottom: 10px; }
-    .add-row input { margin-bottom: 0; }
-    .add-row button {
-      white-space: nowrap; padding: 0 14px; border-radius: 6px;
-      border: none; background: var(--text); color: #fff; font-weight: 700; cursor: pointer;
-    }
-    .staff-list-box {
-      max-height: 260px; overflow-y: auto; border: 1px solid var(--border);
-      border-radius: 8px; padding: 0 12px; background: #fafafa;
-    }
-  </style>
-</head>
-<body>
-
-<div class="container">
-  <header>
-    <div>
-      <h1>Richieste Riposi</h1>
-      <div class="subtitle" id="meseTitolo">Caricamento...</div>
-    </div>
-    <button class="btn-ghost" id="toggleViewBtn" type="button">Area Manager</button>
-  </header>
-
-  <div id="bootError" class="alert alert-error hidden"></div>
-
-  <div id="staffView">
-    <div id="closedBanner" class="alert alert-info hidden">
-      Il periodo di invio richieste per questo mese è chiuso (attivo solo dall'1 al 10 di ogni mese).
-    </div>
-    <div id="staffMessage" class="alert hidden"></div>
-
-    <div class="card" id="staffFormCard">
-      <label for="nomeSelect">Il tuo nome</label>
-      <select id="nomeSelect">
-        <option value="">— Seleziona il tuo nome —</option>
-      </select>
-
-      <div class="status-bar">
-        <span>Seleziona fino a 4 giorni</span>
-        <span class="badge" id="counterBadge">0 / 4</span>
-      </div>
-
-      <div class="weekdays">
-        <div class="weekday">Lun</div><div class="weekday">Mar</div>
-        <div class="weekday">Mer</div><div class="weekday">Gio</div>
-        <div class="weekday">Ven</div><div class="weekday">Sab</div>
-        <div class="weekday">Dom</div>
-      </div>
-      <div class="calendar-grid" id="staffCalendar"></div>
-
-      <label for="noteInput" style="margin-top: 14px;">Note (opzionale)</label>
-      <textarea id="noteInput" rows="2" placeholder="Es. preferenza mattina/pomeriggio..."></textarea>
-
-      <button class="btn-primary" id="submitBtn" type="button" disabled>Invia richieste</button>
-    </div>
-  </div>
-
-  <div id="managerView" class="hidden">
-    <div class="card" id="pinCard">
-      <label for="pinInput">Inserisci PIN Manager</label>
-      <input type="password" id="pinInput" placeholder="••••" inputmode="numeric" />
-      <button class="btn-primary" id="unlockBtn" type="button">Accedi</button>
-      <div id="pinError" class="alert alert-error hidden" style="margin-top:10px; margin-bottom:0;">PIN non valido.</div>
-    </div>
-
-    <div id="managerContent" class="hidden">
-      <div class="card">
-        <div class="status-bar">
-          <span>Panoramica calendario (clicca un giorno)</span>
-          <button class="btn-ghost" id="exportCsvBtn" type="button">Esporta CSV</button>
-        </div>
-        <div class="weekdays">
-          <div class="weekday">Lun</div><div class="weekday">Mar</div>
-          <div class="weekday">Mer</div><div class="weekday">Gio</div>
-          <div class="weekday">Ven</div><div class="weekday">Sab</div>
-          <div class="weekday">Dom</div>
-        </div>
-        <div class="calendar-grid" id="managerCalendar"></div>
-        <div class="names-tooltip" id="dayDetail">Seleziona un giorno con richieste per vedere i nomi.</div>
-      </div>
-
-      <div class="card">
-        <label style="margin-bottom: 10px;">Elenco invii del mese (<span id="totaleInvii">0</span>)</label>
-        <div id="managerList"></div>
-      </div>
-
-      <div class="card">
-        <div class="status-bar">
-          <span>Gestione staff (<span id="staffCount">0</span>)</span>
-          <button class="btn-sm" id="resetStaffBtn" type="button">Ripristina elenco base</button>
-        </div>
-        <div class="add-row">
-          <input type="text" id="newStaffInput" placeholder="Nome e cognome nuovo membro..." />
-          <button id="addStaffBtn" type="button">Aggiungi</button>
-        </div>
-        <div class="staff-list-box" id="staffManageList"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-  const SUPABASE_URL = 'https://llaurraqbquhzgmznhxb.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_i8efrgZxjUBhY4RlfXnuig_1qwV1pCD';
-  const PIN_MANAGER = '0811';
-  const MAX_GIORNI = 4;
-  const GIORNO_CHIUSURA = 10;
-  const STORAGE_KEY_STAFF = 'riposi_staff_list_v1';
-
-  const NOMI_STAFF_DEFAULT = [
-    'Carlos Eliezer Mendoza Larios', 'Maecy Villegas', 'Alessia Passoni', 'John Lester Lacsina',
-    'Gerald Bryan Guevarra', 'Rhona Hernandez', 'Clarissa Callea', 'Francesca Fusetti',
-    'Alyssa Kristhel Gampong', 'Phiyatida Valentina Gallerani', 'Saverio Forte', 'Keisy Mendoza',
-    'Ilaria Hilao', 'Ann Raven Pangan', 'Wanvimol Kittidechpreecha', 'Jakub Stefanski',
-    'Mauricio Daniel Rincon Ciprian', 'Eliana Helen Raiban Gamarra', 'Federico Cortelazzi',
-    'Diego Roi Villanueva', 'Hansel Samuel Campana Bravo', 'Joshua Ilustre'
-  ];
-
-  let db = null;
-  function showBootError(msg) {
-    const el = document.getElementById('bootError');
-    el.textContent = msg;
-    el.classList.remove('hidden');
-  }
-
-  try {
-    if (window.supabase && typeof window.supabase.createClient === 'function') {
-      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    } else {
-      showBootError('Libreria Supabase non caricata (controlla rete/blocco script).');
-    }
-  } catch (err) {
-    showBootError('Errore inizializzazione Supabase: ' + (err && err.message ? err.message : err));
-  }
-
-  const oggi = new Date();
-  const anno = oggi.getFullYear();
-  const meseIdx = oggi.getMonth();
-  const giornoOggi = oggi.getDate();
-  const meseAnnoKey = `${anno}-${String(meseIdx + 1).padStart(2, '0')}`;
-  const nomeMese = oggi.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-  const giorniNelMese = new Date(anno, meseIdx + 1, 0).getDate();
-  const primoGiornoSettimana = (new Date(anno, meseIdx, 1).getDay() + 6) % 7;
-  const finestraAperta = giornoOggi <= GIORNO_CHIUSURA;
-
-  let giorniSelezionati = [];
-  let datiManager = [];
-  let staffList = loadStaffList();
-
-  function loadStaffList() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_STAFF);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (_) {}
-    return [...NOMI_STAFF_DEFAULT];
-  }
-  function saveStaffList() {
-    try { localStorage.setItem(STORAGE_KEY_STAFF, JSON.stringify(staffList)); } catch (_) {}
-  }
-
-  function populateStaffSelect() {
-    const nomeSelect = document.getElementById('nomeSelect');
-    const currentVal = nomeSelect.value;
-    nomeSelect.innerHTML = '<option value="">— Seleziona il tuo nome —</option>';
-    [...staffList].sort((a, b) => a.localeCompare(b, 'it')).forEach(nome => {
-      const opt = document.createElement('option');
-      opt.value = nome;
-      opt.textContent = nome;
-      nomeSelect.appendChild(opt);
-    });
-    if (staffList.includes(currentVal)) nomeSelect.value = currentVal;
-  }
-
-  function renderStaffManagerList() {
-    const box = document.getElementById('staffManageList');
-    document.getElementById('staffCount').textContent = staffList.length;
-    const sorted = [...staffList].sort((a, b) => a.localeCompare(b, 'it'));
-    box.innerHTML = sorted.length
-      ? sorted.map(nome => `<div class="staff-item"><span>${nome}</span><button class="btn-sm btn-danger" type="button" data-remove="${encodeURIComponent(nome)}">Rimuovi</button></div>`).join('')
-      : '<div style="padding:10px 0;color:#666;font-size:0.85rem;">Nessun membro in elenco.</div>';
-
-    box.querySelectorAll('[data-remove]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        staffList = staffList.filter(n => n !== decodeURIComponent(btn.getAttribute('data-remove')));
-        saveStaffList(); populateStaffSelect(); renderStaffManagerList();
-      });
-    });
-  }
-
-  document.getElementById('addStaffBtn').addEventListener('click', () => {
-    const input = document.getElementById('newStaffInput');
-    const nome = input.value.trim().replace(/\s+/g, ' ');
-    if (!nome) return;
-    if (staffList.some(n => n.toLowerCase() === nome.toLowerCase())) return alert('Nominativo già presente.');
-    staffList.push(nome);
-    saveStaffList(); input.value = ''; populateStaffSelect(); renderStaffManagerList();
-  });
-
-  document.getElementById('resetStaffBtn').addEventListener('click', () => {
-    if (!confirm('Ripristinare la lista iniziale dei 22 membri?')) return;
-    staffList = [...NOMI_STAFF_DEFAULT];
-    saveStaffList(); populateStaffSelect(); renderStaffManagerList();
-  });
-
-  document.getElementById('meseTitolo').textContent =
-    nomeMese.charAt(0).toUpperCase() + nomeMese.slice(1) +
-    (finestraAperta ? ` • Invii aperti fino al ${GIORNO_CHIUSURA}` : ' • Invii chiusi');
-
-  populateStaffSelect();
-  if (!finestraAperta) {
-    document.getElementById('closedBanner').classList.remove('hidden');
-    document.getElementById('staffFormCard').classList.add('hidden');
-  }
-
-  function showMessage(text, type) {
-    const el = document.getElementById('staffMessage');
-    el.textContent = text;
-    el.className = `alert alert-${type}`;
-    el.classList.remove('hidden');
-  }
-
-  function renderStaffCalendar() {
-    const grid = document.getElementById('staffCalendar');
-    grid.innerHTML = '';
-    for (let i = 0; i < primoGiornoSettimana; i++) {
-      const empty = document.createElement('div');
-      empty.className = 'day-cell empty';
-      grid.appendChild(empty);
-    }
-    for (let g = 1; g <= giorniNelMese; g++) {
-      const cell = document.createElement('div');
-      cell.className = 'day-cell';
-      cell.textContent = g;
-      const isSelected = giorniSelezionati.includes(g);
-      if (isSelected) cell.classList.add('selected');
-      cell.addEventListener('click', () => {
-        if (isSelected) giorniSelezionati = giorniSelezionati.filter(d => d !== g);
-        else {
-          if (giorniSelezionati.length >= MAX_GIORNI) return;
-          giorniSelezionati.push(g);
-          giorniSelezionati.sort((a, b) => a - b);
-        }
-        updateStaffUI();
-      });
-      grid.appendChild(cell);
-    }
-  }
-
-  function updateStaffUI() {
-    renderStaffCalendar();
-    document.getElementById('counterBadge').textContent = `${giorniSelezionati.length} / ${MAX_GIORNI}`;
-    const nome = document.getElementById('nomeSelect').value;
-    document.getElementById('submitBtn').disabled = !(nome && giorniSelezionati.length > 0 && db);
-  }
-
-  document.getElementById('nomeSelect').addEventListener('change', async (e) => {
-    document.getElementById('staffMessage').classList.add('hidden');
-    const nome = e.target.value;
-    if (!nome || !db) return updateStaffUI();
-
-    const { data, error } = await db.from('richieste_riposi').select('id')
-      .eq('nome', nome).eq('mese_anno', meseAnnoKey).maybeSingle();
-
-    if (error) return showMessage('Errore lettura Supabase: ' + error.message, 'error');
-    if (data) {
-      showMessage(`Hai già inviato le tue richieste per ${nomeMese}.`, 'error');
-      document.getElementById('submitBtn').disabled = true;
-    } else updateStaffUI();
-  });
-
-  document.getElementById('submitBtn').addEventListener('click', async () => {
-    const nome = document.getElementById('nomeSelect').value;
-    const note = document.getElementById('noteInput').value.trim();
-    const btn = document.getElementById('submitBtn');
-    btn.disabled = true;
-    btn.textContent = 'Invio in corso...';
-
-    const { error } = await db.from('richieste_riposi').insert({
-      nome, mese_anno: meseAnnoKey, giorni: giorniSelezionati, note
-    });
-
-    if (error) {
-      showMessage(error.code === '23505' ? `Richiesta già presente per ${nome}.` : 'Errore salvataggio: ' + error.message, 'error');
-      btn.disabled = false;
-      btn.textContent = 'Invia richieste';
-      return;
-    }
-    showMessage(`Richiesta inviata per i giorni: ${giorniSelezionati.join(', ')}.`, 'success');
-    document.getElementById('staffFormCard').classList.add('hidden');
-  });
-
-  const staffView = document.getElementById('staffView');
-  const managerView = document.getElementById('managerView');
-  const toggleBtn = document.getElementById('toggleViewBtn');
-
-  toggleBtn.addEventListener('click', () => {
-    const showingManager = !managerView.classList.contains('hidden');
-    managerView.classList.toggle('hidden', showingManager);
-    staffView.classList.toggle('hidden', !showingManager);
-    toggleBtn.textContent = showingManager ? 'Area Manager' : 'Torna a Staff';
-  });
-
-  document.getElementById('unlockBtn').addEventListener('click', async () => {
-    if (document.getElementById('pinInput').value !== PIN_MANAGER) {
-      return document.getElementById('pinError').classList.remove('hidden');
-    }
-    document.getElementById('pinError').classList.add('hidden');
-    document.getElementById('pinCard').classList.add('hidden');
-    document.getElementById('managerContent').classList.remove('hidden');
-    renderStaffManagerList();
-    await loadManagerData();
-  });
-
-  async function loadManagerData() {
-    if (!db) return;
-    const { data, error } = await db.from('richieste_riposi').select('*')
-      .eq('mese_anno', meseAnnoKey).order('nome', { ascending: true });
-    if (error) {
-      document.getElementById('managerList').textContent = 'Errore caricamento dati: ' + error.message;
-      return;
-    }
-    datiManager = data || [];
-    document.getElementById('totaleInvii').textContent = datiManager.length;
-    document.getElementById('managerList').innerHTML = datiManager.length
-      ? datiManager.map(r => `<div class="manager-row"><div><strong>${r.nome}</strong>${r.note ? `<div style="color:#666;font-size:0.8rem;margin-top:2px;">${r.note}</div>` : ''}</div><div style="font-weight:700;">${r.giorni.join(', ')}</div></div>`).join('')
-      : '<div style="color:#666;font-size:0.85rem;">Nessuna richiesta inviata finora.</div>';
-
-    const mappa = {};
-    datiManager.forEach(r => r.giorni.forEach(g => (mappa[g] = mappa[g] || []).push(r.nome)));
-    const mGrid = document.getElementById('managerCalendar');
-    mGrid.innerHTML = '';
-    for (let i = 0; i < primoGiornoSettimana; i++) {
-      const empty = document.createElement('div');
-      empty.className = 'day-cell empty';
-      mGrid.appendChild(empty);
-    }
-    for (let g = 1; g <= giorniNelMese; g++) {
-      const cell = document.createElement('div');
-      cell.className = 'day-cell';
-      cell.textContent = g;
-      const reqs = mappa[g] || [];
-      if (reqs.length) {
-        const dot = document.createElement('span');
-        dot.className = 'count-dot';
-        dot.textContent = reqs.length;
-        cell.appendChild(dot);
-      }
-      cell.addEventListener('click', () => {
-        document.getElementById('dayDetail').innerHTML = reqs.length
-          ? `<strong>Giorno ${g} (${reqs.length}):</strong> ${reqs.join(' • ')}`
-          : `Giorno ${g}: nessuna richiesta.`;
-      });
-      mGrid.appendChild(cell);
-    }
-  }
-
-  document.getElementById('exportCsvBtn').addEventListener('click', () => {
-    const header = ['Nome', 'Mese', 'Giorni Richiesti', 'Note'];
-    const rows = datiManager.map(r => [`"${r.nome}"`, r.mese_anno, `"${r.giorni.join(', ')}"`, `"${(r.note || '').replace(/"/g, '""')}"`]);
-    const blob = new Blob([[header.join(';'), ...rows.map(r => r.join(';'))].join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `richieste_riposi_${meseAnnoKey}.csv`; a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  renderStaffCalendar();
-</script>
-</body>
-</html>
+      background: var(--tiger);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
