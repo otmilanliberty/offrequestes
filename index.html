@@ -23,7 +23,8 @@
     .btn-main { width: 100%; background: var(--tiger); color: var(--ink); padding: 12px; font-size: 0.9rem; margin-top: 10px; }
     .btn-main:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-reset { border: 1.5px solid var(--holiday); background: var(--holiday-bg); color: var(--holiday); padding: 6px 10px; font-weight: 800; text-transform: uppercase; font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
-    .btn-reset:hover { background: var(--holiday); color: #fff; }
+    .btn-reset:hover:not(:disabled) { background: var(--holiday); color: #fff; }
+    .btn-reset:disabled { opacity: 0.5; cursor: not-allowed; }
     .nav { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid var(--line-soft); }
     .nav button { width: 36px; height: 36px; border: 2px solid var(--line); background: #fff; font-size: 1.2rem; font-weight: 900; cursor: pointer; }
     .nav button:disabled { opacity: 0.25; cursor: not-allowed; }
@@ -60,7 +61,7 @@
   <header>
     <div>
       <h1>Richieste Riposi</h1>
-      <div class="sub">2027 • Sun–Sat • 1 richiesta/mese • Max 4 giorni</div>
+      <div class="sub">2027 • Sun–Sat • 1 richiesta/mese • Demo aperta</div>
     </div>
     <button class="btn" id="toggleBtn" type="button">Area Manager</button>
   </header>
@@ -105,6 +106,7 @@
       <button class="btn btn-main" id="pinBtn" type="button">Accedi</button>
     </div>
     <div id="mgrPanel" class="hidden">
+      <div id="mgrMsg" class="msg hidden"></div>
       <div class="card">
         <div class="bar">
           <span id="mgrTitle">—</span>
@@ -127,7 +129,8 @@
   const SUPABASE_ANON_KEY = 'sb_publishable_i8efrgZxjUBhY4RlfXnuig_1qwV1pCD';
   const PIN_MANAGER = '0811';
   const MAX_DAYS = 4;
-  const FORZA_APERTURA = true;
+  const GIORNO_CHIUSURA = 10;
+  const FORZA_APERTURA = true; // Demo aperta: rimetti false per la regola 1–10
 
   const STAFF = [
     'Carlos Eliezer Mendoza Larios', 'Maecy Villegas', 'Alessia Passoni', 'John Lester Lacsina',
@@ -157,7 +160,7 @@
   let idx = Math.max(0, MONTHS.findIndex(m => m.anno === nextM.getFullYear() && m.meseIdx === nextM.getMonth()));
   if (idx === -1) idx = 1;
 
-  let selected = []; // array di interi YYYYMMDD
+  let selected = [];
   let sent = false;
   let mgrRows = [];
 
@@ -166,7 +169,9 @@
   const dKey = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
   const dInt = (y, m, d) => Number(`${y}${pad(m + 1)}${pad(d)}`);
   const mLabel = m => new Date(m.anno, m.meseIdx, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-  const isOpen = m => FORZA_APERTURA || (today.getDate() <= 10 && m.anno === nextM.getFullYear() && m.meseIdx === nextM.getMonth());
+  const isNextMonth = m => m.anno === nextM.getFullYear() && m.meseIdx === nextM.getMonth();
+  const isWindowOpen = () => today.getDate() >= 1 && today.getDate() <= GIORNO_CHIUSURA;
+  const isOpen = m => isNextMonth(m) && (FORZA_APERTURA || isWindowOpen());
 
   function formatCode(code) {
     const s = String(code);
@@ -206,13 +211,24 @@
     el.className = `msg ${cls}`;
   }
 
+  function showMgrMsg(text, cls) {
+    const el = document.getElementById('mgrMsg');
+    el.textContent = text;
+    el.className = `msg ${cls}`;
+  }
+
   function render() {
     const m = MONTHS[idx];
     const open = isOpen(m);
     document.getElementById('monthLabel').textContent = mLabel(m);
     const st = document.getElementById('monthState');
-    st.textContent = open ? 'Aperto' : 'Solo consultazione';
-    st.className = open ? 'open' : '';
+    if (open) {
+      st.textContent = FORZA_APERTURA && !isWindowOpen() ? 'Aperto (Demo)' : `Aperto (1–${GIORNO_CHIUSURA})`;
+      st.className = 'open';
+    } else {
+      st.textContent = isNextMonth(m) ? `Chiuso (finestra 1–${GIORNO_CHIUSURA})` : 'Solo consultazione';
+      st.className = '';
+    }
     document.getElementById('prevBtn').disabled = idx <= 0;
     document.getElementById('nextBtn').disabled = idx >= MONTHS.length - 1;
 
@@ -243,10 +259,15 @@
 
   async function checkSent() {
     sent = false;
-    document.getElementById('msg').className = 'msg hidden';
     const nome = document.getElementById('nomeSelect').value;
+    const m = MONTHS[idx];
+    if (!isOpen(m)) {
+      showMsg(`Richieste chiuse: l'invio per ${mLabel(nextM)} è attivo dall'1 al ${GIORNO_CHIUSURA} del mese precedente.`, 'info');
+      return render();
+    }
+    document.getElementById('msg').className = 'msg hidden';
     if (!nome || !db) return render();
-    const { data } = await db.from('richieste_riposi').select('id').eq('nome', nome).eq('mese_anno', mKey(MONTHS[idx])).maybeSingle();
+    const { data } = await db.from('richieste_riposi').select('id').eq('nome', nome).eq('mese_anno', mKey(m)).maybeSingle();
     if (data) { sent = true; showMsg('Richiesta già inviata per questo mese.', 'err'); }
     render();
   }
@@ -258,6 +279,7 @@
 
   document.getElementById('sendBtn').onclick = async () => {
     const m = MONTHS[idx];
+    if (!isOpen(m)) return showMsg(`Finestra chiusa: invio consentito dall'1 al ${GIORNO_CHIUSURA} del mese precedente.`, 'err');
     const giorniInt = selected.map(n => Number(n)).filter(Number.isInteger);
     const { error } = await db.from('richieste_riposi').insert({
       nome: document.getElementById('nomeSelect').value,
@@ -287,10 +309,36 @@
     loadMgr();
   };
 
-  async function resetUserRequest(id, nome) {
+  async function resetUserRequest(rowId, nome, btnEl) {
     if (!confirm(`Azzerare la richiesta di ${nome} per questo mese?`)) return;
-    const { error } = await db.from('richieste_riposi').delete().eq('id', id);
-    if (error) return alert('Errore azzeramento: ' + error.message);
+    if (!db) return showMgrMsg('Client Supabase non disponibile.', 'err');
+
+    btnEl.disabled = true;
+    btnEl.textContent = '...';
+
+    const m = MONTHS[idx];
+    let query = db.from('richieste_riposi').delete();
+    if (rowId !== undefined && rowId !== null && rowId !== '' && rowId !== 'undefined') {
+      query = query.eq('id', rowId);
+    } else {
+      query = query.eq('nome', nome).eq('mese_anno', mKey(m));
+    }
+
+    const { data: deleted, error } = await query.select('id');
+    btnEl.disabled = false;
+    btnEl.textContent = 'Azzera';
+
+    if (error) {
+      return showMgrMsg('Errore azzeramento: ' + error.message, 'err');
+    }
+    if (!deleted || deleted.length === 0) {
+      return showMgrMsg(
+        'Nessuna riga eliminata su Supabase (probabile policy RLS DELETE mancante sulla tabella richieste_riposi).',
+        'err'
+      );
+    }
+
+    showMgrMsg(`Richiesta di ${nome} azzerata.`, 'ok');
     await loadMgr();
     if (document.getElementById('nomeSelect').value === nome) {
       selected = [];
@@ -301,7 +349,11 @@
   async function loadMgr() {
     const m = MONTHS[idx];
     document.getElementById('mgrTitle').textContent = mLabel(m);
-    const { data } = await db.from('richieste_riposi').select('*').eq('mese_anno', mKey(m)).order('nome');
+    const { data, error } = await db.from('richieste_riposi').select('*').eq('mese_anno', mKey(m)).order('nome');
+    if (error) {
+      showMgrMsg('Errore caricamento: ' + error.message, 'err');
+      return;
+    }
     mgrRows = data || [];
 
     const listEl = document.getElementById('mgrList');
@@ -312,14 +364,14 @@
             <div><strong>${r.nome}</strong>${r.note ? `<div style="font-size:0.78rem;color:var(--muted);">${r.note}</div>` : ''}</div>
             <div class="row-meta">
               <span>${giorniTxt}</span>
-              <button class="btn-reset" type="button" data-id="${r.id}" data-nome="${encodeURIComponent(r.nome)}">Azzera</button>
+              <button class="btn-reset" type="button" data-id="${r.id ?? ''}" data-nome="${encodeURIComponent(r.nome)}">Azzera</button>
             </div>
           </div>`;
         }).join('')
       : 'Nessun invio.';
 
     listEl.querySelectorAll('.btn-reset').forEach(btn => {
-      btn.onclick = () => resetUserRequest(btn.getAttribute('data-id'), decodeURIComponent(btn.getAttribute('data-nome')));
+      btn.onclick = () => resetUserRequest(btn.getAttribute('data-id'), decodeURIComponent(btn.getAttribute('data-nome')), btn);
     });
 
     const map = {};
@@ -344,7 +396,7 @@
     a.click();
   };
 
-  render();
+  checkSent();
 </script>
 </body>
 </html>
