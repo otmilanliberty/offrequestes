@@ -23,10 +23,12 @@
     .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .clock { font-size: 0.76rem; font-weight: 800; color: var(--ink); background: #f6f6f4; border: 1.5px solid var(--line); padding: 3px 8px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
     h1 { margin: 0; font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    h2 { margin: 0 0 10px; font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.06em; }
     .sub { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
     .card { border: 2px solid var(--line); padding: 16px; margin-bottom: 14px; background: var(--card-bg); }
     .btn { border: 2px solid var(--line); background: var(--ink); color: var(--tiger); padding: 8px 14px; font-weight: 800; text-transform: uppercase; font-size: 0.78rem; cursor: pointer; }
     .btn:hover { background: var(--tiger); color: var(--ink); }
+    .btn-sm { padding: 6px 10px; font-size: 0.72rem; }
     .btn-main { width: 100%; background: var(--tiger); color: var(--ink); padding: 12px; font-size: 0.9rem; margin-top: 10px; }
     .btn-main:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-reset { border: 1.5px solid var(--holiday); background: var(--holiday-bg); color: var(--holiday); padding: 6px 10px; font-weight: 800; text-transform: uppercase; font-size: 0.72rem; cursor: pointer; white-space: nowrap; }
@@ -41,6 +43,8 @@
     .nav-title small.open { color: var(--ok); }
     label { display: block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; margin-bottom: 6px; }
     select, input, textarea { width: 100%; padding: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 0.95rem; margin-bottom: 12px; }
+    .add-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .add-row input { margin-bottom: 0; flex: 1; }
     .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; }
     .badge { background: var(--tiger); border: 1.5px solid var(--line); padding: 2px 9px; }
     .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
@@ -57,7 +61,7 @@
     .msg.err { background: #fff2f2; color: var(--holiday); border-color: var(--holiday); }
     .msg.ok { background: #eefaf0; color: var(--ok); border-color: var(--ok); }
     .msg.info { background: #fff8db; border-left: 8px solid var(--tiger); }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 0.9rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); font-size: 0.9rem; }
     .row:last-child { border-bottom: none; }
     .row-meta { display: flex; align-items: center; gap: 10px; }
     .hidden { display: none !important; }
@@ -137,6 +141,17 @@
         <div id="mgrDetail" style="margin-top:10px; font-size:0.84rem; color:var(--muted);"></div>
       </div>
       <div class="card" id="mgrList"></div>
+      <div class="card">
+        <div class="bar">
+          <h2>Gestione Advisor</h2>
+          <button class="btn btn-sm" id="resetStaffBtn" type="button">Ripristina base</button>
+        </div>
+        <div class="add-row">
+          <input type="text" id="newAdvisorInput" placeholder="Nome e cognome nuovo advisor" maxlength="80" />
+          <button class="btn btn-sm" id="addAdvisorBtn" type="button">Aggiungi</button>
+        </div>
+        <div id="advisorList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -147,11 +162,12 @@
   const PIN_MANAGER = '0811';
   const MAX_DAYS = 4;
   const GIORNO_CHIUSURA = 10;
+  const STAFF_STORAGE_KEY = 'onitsuka_tiger_advisors_2027_v1';
   // Apertura eccezionale solo per Febbraio 2027: attiva da oggi fino al 10 gennaio 2027 alle 23:59
   const APERTURA_ECCEZIONALE_FEB = true;
   const FEB_EX_END = new Date(2027, 0, GIORNO_CHIUSURA, 23, 59, 59);
 
-  const STAFF = [
+  const BASE_STAFF = [
     'Carlos Eliezer Mendoza Larios', 'Maecy Villegas', 'Alessia Passoni', 'John Lester Lacsina',
     'Gerald Bryan Guevarra', 'Rhona Hernandez', 'Clarissa Callea', 'Francesca Fusetti',
     'Alyssa Kristhel Gampong', 'Phiyatida Valentina Gallerani', 'Saverio Forte', 'Keisy Mendoza',
@@ -159,6 +175,73 @@
     'Mauricio Daniel Rincon Ciprian', 'Eliana Helen Raiban Gamarra', 'Federico Cortelazzi',
     'Diego Roi Villanueva', 'Hansel Samuel Campana Bravo', 'Joshua Ilustre'
   ].sort((a, b) => a.localeCompare(b, 'it'));
+
+  function loadStaff() {
+    try {
+      const raw = localStorage.getItem(STAFF_STORAGE_KEY);
+      if (!raw) return [...BASE_STAFF];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || !parsed.length) return [...BASE_STAFF];
+      return [...new Set(parsed.map(s => String(s).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
+    } catch {
+      return [...BASE_STAFF];
+    }
+  }
+
+  let STAFF = loadStaff();
+
+  function saveStaff(list) {
+    STAFF = [...new Set(list.map(s => String(s).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
+    try { localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(STAFF)); } catch {}
+    populateStaffSelect();
+    renderAdvisorList();
+  }
+
+  function populateStaffSelect() {
+    const sel = document.getElementById('nomeSelect');
+    const prevVal = sel.value;
+    sel.innerHTML = '<option value="">— Seleziona —</option>' + STAFF.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+    if (prevVal && STAFF.includes(prevVal)) {
+      sel.value = prevVal;
+    } else if (prevVal) {
+      sel.value = '';
+      sent = false;
+      selected = [];
+      render();
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderAdvisorList() {
+    const el = document.getElementById('advisorList');
+    if (!el) return;
+    if (!STAFF.length) {
+      el.innerHTML = '<div class="row">Nessun advisor configurato.</div>';
+      return;
+    }
+    el.innerHTML = STAFF.map(name => `
+      <div class="row">
+        <span>${escapeHtml(name)}</span>
+        <button class="btn-reset" type="button" data-advisor="${encodeURIComponent(name)}">Rimuovi</button>
+      </div>
+    `).join('');
+
+    el.querySelectorAll('.btn-reset').forEach(btn => {
+      btn.onclick = () => {
+        const name = decodeURIComponent(btn.getAttribute('data-advisor'));
+        if (!confirm(`Rimuovere ${name} dall'elenco advisor?`)) return;
+        saveStaff(STAFF.filter(n => n !== name));
+        showMgrMsg(`Advisor rimosso: ${name}`, 'ok');
+      };
+    });
+  }
 
   const FESTIVI = {
     '2027-01-01': 'Capodanno', '2027-01-06': 'Epifania', '2027-03-28': 'Pasqua',
@@ -317,7 +400,34 @@
     render();
   }
 
-  document.getElementById('nomeSelect').innerHTML = '<option value="">— Seleziona —</option>' + STAFF.map(n => `<option value="${n}">${n}</option>`).join('');
+  populateStaffSelect();
+  renderAdvisorList();
+
+  document.getElementById('addAdvisorBtn').onclick = () => {
+    const input = document.getElementById('newAdvisorInput');
+    const name = input.value.trim().replace(/\s+/g, ' ');
+    if (!name) return showMgrMsg('Inserisci nome e cognome dell’advisor.', 'err');
+    if (STAFF.some(n => n.toLowerCase() === name.toLowerCase())) {
+      return showMgrMsg('Questo advisor è già presente nell’elenco.', 'err');
+    }
+    saveStaff([...STAFF, name]);
+    input.value = '';
+    showMgrMsg(`Advisor aggiunto: ${name}`, 'ok');
+  };
+
+  document.getElementById('newAdvisorInput').onkeydown = e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('addAdvisorBtn').click();
+    }
+  };
+
+  document.getElementById('resetStaffBtn').onclick = () => {
+    if (!confirm('Ripristinare l’elenco advisor predefinito?')) return;
+    saveStaff([...BASE_STAFF]);
+    showMgrMsg('Elenco advisor ripristinato alla base.', 'ok');
+  };
+
   document.getElementById('nomeSelect').onchange = checkSent;
   document.getElementById('prevBtn').onclick = () => { if (idx > 0) { idx--; selected = []; checkSent(); } };
   document.getElementById('nextBtn').onclick = () => { if (idx < MONTHS.length - 1) { idx++; selected = []; checkSent(); } };
@@ -344,13 +454,17 @@
     document.getElementById('mgrView').classList.toggle('hidden', isMgr);
     document.getElementById('staffView').classList.toggle('hidden', !isMgr);
     document.getElementById('toggleBtn').textContent = isMgr ? 'Area Manager' : 'Torna a Staff';
-    if (!isMgr && !document.getElementById('mgrPanel').classList.contains('hidden')) loadMgr();
+    if (!isMgr && !document.getElementById('mgrPanel').classList.contains('hidden')) {
+      renderAdvisorList();
+      loadMgr();
+    }
   };
 
   document.getElementById('pinBtn').onclick = () => {
     if (document.getElementById('pinInput').value !== PIN_MANAGER) return alert('PIN non valido');
     document.getElementById('pinBox').classList.add('hidden');
     document.getElementById('mgrPanel').classList.remove('hidden');
+    renderAdvisorList();
     loadMgr();
   };
 
@@ -398,7 +512,7 @@
       ? mgrRows.map(r => {
           const giorniTxt = (r.giorni || []).map(formatCode).join(', ');
           return `<div class="row">
-            <div><strong>${r.nome}</strong>${r.note ? `<div style="font-size:0.78rem;color:var(--muted);">${r.note}</div>` : ''}</div>
+            <div><strong>${escapeHtml(r.nome)}</strong>${r.note ? `<div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(r.note)}</div>` : ''}</div>
             <div class="row-meta">
               <span>${giorniTxt}</span>
               <button class="btn-reset" type="button" data-id="${r.id ?? ''}" data-nome="${encodeURIComponent(r.nome)}">Azzera</button>
