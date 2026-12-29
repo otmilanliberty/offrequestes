@@ -130,7 +130,9 @@
   const PIN_MANAGER = '0811';
   const MAX_DAYS = 4;
   const GIORNO_CHIUSURA = 10;
-  const DEMO_GENNAIO = false; // Metti true solo per testare invio su Gennaio 2027
+  // Apertura eccezionale solo per Febbraio 2027: attiva da oggi fino al 10 gennaio 2027 alle 23:59
+  const APERTURA_ECCEZIONALE_FEB = true;
+  const FEB_EX_END = new Date(2027, 0, GIORNO_CHIUSURA, 23, 59, 59);
 
   const STAFF = [
     'Carlos Eliezer Mendoza Larios', 'Maecy Villegas', 'Alessia Passoni', 'John Lester Lacsina',
@@ -173,12 +175,14 @@
   const dKey = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
   const dInt = (y, m, d) => Number(`${y}${pad(m + 1)}${pad(d)}`);
   const mLabel = m => new Date(m.anno, m.meseIdx, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-  const isJanuary2027 = m => m.anno === 2027 && m.meseIdx === 0;
+  const isFebruary2027 = m => m.anno === 2027 && m.meseIdx === 1;
   const isCurrentMonthWindow = () => today.getDate() >= 1 && today.getDate() <= GIORNO_CHIUSURA;
   const isHomeMonth = m => m.anno === homeDate.getFullYear() && m.meseIdx === homeDate.getMonth();
 
   function isOpen(m) {
-    if (DEMO_GENNAIO && isJanuary2027(m)) return true;
+    if (APERTURA_ECCEZIONALE_FEB && isFebruary2027(m) && today <= FEB_EX_END) {
+      return true;
+    }
     return isHomeMonth(m) && isCurrentMonthWindow();
   }
 
@@ -233,7 +237,11 @@
     document.getElementById('monthLabel').textContent = mLabel(m);
     const st = document.getElementById('monthState');
     if (open) {
-      st.textContent = DEMO_GENNAIO && isJanuary2027(m) ? 'Aperto (Demo Gennaio)' : `Aperto (finestra 1–${GIORNO_CHIUSURA} ${curMonthLabel})`;
+      if (APERTURA_ECCEZIONALE_FEB && isFebruary2027(m) && !isCurrentMonthWindow()) {
+        st.textContent = `Aperto (apertura eccezionale fino al ${GIORNO_CHIUSURA} gen 2027)`;
+      } else {
+        st.textContent = `Aperto (finestra 1–${GIORNO_CHIUSURA} ${curMonthLabel})`;
+      }
       st.className = 'open';
     } else {
       st.textContent = `Chiuso (apre 1–${GIORNO_CHIUSURA} del mese in corso)`;
